@@ -1,0 +1,668 @@
+
+<!-- Bundle (chunk-WN4PKLBZ.js): clicking the overlay does not close the panel; only the X does -->
+<div class="task-detail-overlay">
+  <div class="task-detail-container" (click)="$event.stopPropagation()">
+    <!-- Left Panel - Task Details -->
+    <div class="task-detail-panel">
+      @if (loading()) {
+        <div class="loading">Loading...</div>
+      } @else if (task()) {
+        <!-- Header -->
+        <div class="panel-header">
+          <button class="close-btn" (click)="closePanel()" type="button" title="Close">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+          <div class="breadcrumb">
+            <span class="breadcrumb-text">{{ task()?.project?.projectName || 'IKEYU' }} / General project</span>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
+              </svg>
+            </button>
+            <button class="icon-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            </button>
+            <div class="follow-section">
+              <button class="follow-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                Following
+              </button>
+              <span class="follower-count">1 follower</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="panel-content">
+          @if (task()?.taskCode) {
+            <div class="task-code">{{ task()?.taskCode }}</div>
+          }
+          <h1 class="task-title">{{ task()?.taskTitle }}</h1>
+
+          <!-- Task Properties -->
+          <div class="task-properties" (click)="closeAllDropdowns()">
+            <div class="property-row">
+              <div class="property-label">Status</div>
+              <div class="property-value">
+                <div class="custom-select-wrapper">
+                  <button 
+                    type="button" 
+                    class="custom-select-trigger"
+                    [class.disabled]="!canEditFields()"
+                    [disabled]="!canEditFields()"
+                    (click)="toggleStatusDropdown(); $event.stopPropagation()">
+                    <span class="status-emoji">{{ getSelectedStatusOption().emoji }}</span>
+                    <span class="status-label">{{ getSelectedStatusOption().label }}</span>
+                    <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                  </button>
+                  @if (showStatusDropdown()) {
+                    <div class="custom-select-dropdown" (click)="$event.stopPropagation()">
+                      @for (status of statusOptions; track status.value) {
+                        <button 
+                          type="button"
+                          class="custom-select-option"
+                          [class.selected]="task()?.status === status.value"
+                          (click)="selectStatus(status.value)">
+                          <span class="status-emoji">{{ status.emoji }}</span>
+                          <span class="status-label">{{ status.label }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="property-row">
+              <div class="property-label">Type</div>
+              <div class="property-value">
+                <div class="custom-select-wrapper">
+                  <button 
+                    type="button" 
+                    class="custom-select-trigger"
+                    [class.disabled]="!hasEditPermission()"
+                    [disabled]="!hasEditPermission()"
+                    (click)="toggleTypeDropdown(); $event.stopPropagation()">
+                    <span class="type-color-indicator" [style.background-color]="getSelectedType().colorCode"></span>
+                    <span class="type-label">{{ getSelectedType().name }}</span>
+                    <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                  </button>
+                  @if (showTypeDropdown()) {
+                    <div class="custom-select-dropdown" (click)="$event.stopPropagation()">
+                      @if (taskTypes().length > 0) {
+                        @for (type of taskTypes(); track type.id) {
+                          <button 
+                            type="button"
+                            class="custom-select-option"
+                            [class.selected]="task()?.taskType === type.name"
+                            (click)="selectType(type.name)">
+                            <span class="type-color-indicator" [style.background-color]="type.colorCode"></span>
+                            <span class="type-label">{{ type.name }}</span>
+                          </button>
+                        }
+                      } @else {
+                        <button 
+                          type="button"
+                          class="custom-select-option selected"
+                          (click)="selectType('Operational')">
+                          <span class="type-color-indicator" style="background-color: #3b82f6;"></span>
+                          <span class="type-label">Operational</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="property-row">
+              <div class="property-label">Due date</div>
+              <div class="property-value">
+                <div class="due-date-wrapper" 
+                     [class.disabled]="!hasEditPermission()"
+                     (click)="hasEditPermission() && openDueDatePicker()">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span [class.no-date-text]="!task()?.dueDate">{{ formatDueDate(task()?.dueDate) }}</span>
+                  @if (task()?.dueDate && hasEditPermission()) {
+                    <button class="clear-date-btn" (click)="clearDueDate($event)" type="button" title="Clear due date">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                      </svg>
+                    </button>
+                  }
+                  <input 
+                    type="date" 
+                    id="dueDateInputPanel"
+                    class="hidden-date-input" 
+                    [value]="getFormattedDueDateForInput()"
+                    [disabled]="!hasEditPermission()"
+                    (change)="onDueDateChange($event)"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="property-row">
+              <div class="property-label">Assignee</div>
+              <div class="property-value">
+                <select 
+                  #assigneeSelect
+                  class="assignee-select" 
+                  [ngModel]="task()?.assignedTo"
+                  [disabled]="!hasEditPermission()"
+                  (ngModelChange)="onAssigneeChange($event)"
+                  (focus)="loadUsersIfNeeded()">
+                  <option [ngValue]="null" disabled>Select assignee</option>
+                  @for (user of availableUsers(); track user.id) {
+                    <option [ngValue]="user.id">{{ user.userName }}</option>
+                  }
+                  @if (availableUsers().length === 0) {
+                    <option [ngValue]="null" disabled>Loading users...</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="property-row">
+              <div class="property-label">Estimated time</div>
+              <div class="property-value">
+                <div class="custom-select-wrapper">
+                  <button 
+                    type="button" 
+                    class="custom-select-trigger"
+                    [class.disabled]="!hasEditPermission()"
+                    [disabled]="!hasEditPermission()"
+                    (click)="toggleEstimatedTimeDropdown(); $event.stopPropagation()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="time-label">{{ getFormattedEstimatedTime() }}</span>
+                    <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                  </button>
+                  @if (showEstimatedTimeDropdown()) {
+                    <div class="custom-select-dropdown time-dropdown" (click)="$event.stopPropagation()">
+                      @for (timeOption of estimatedTimeOptions; track timeOption.value) {
+                        <button 
+                          type="button"
+                          class="custom-select-option"
+                          [class.selected]="task()?.estimatedHours === timeOption.value"
+                          (click)="selectEstimatedTime(timeOption.value)">
+                          <span class="time-option-label">{{ timeOption.label }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="property-row">
+              <div class="property-label">Priority</div>
+              <div class="property-value">
+                <div class="custom-select-wrapper">
+                  <button 
+                    type="button" 
+                    class="custom-select-trigger"
+                    [class.disabled]="!hasEditPermission()"
+                    [disabled]="!hasEditPermission()"
+                    (click)="togglePriorityDropdown(); $event.stopPropagation()">
+                    <span class="priority-emoji">{{ getSelectedPriorityOption().emoji }}</span>
+                    <span class="priority-label">{{ getSelectedPriorityOption().label }}</span>
+                    <svg class="dropdown-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                  </button>
+                  @if (showPriorityDropdown()) {
+                    <div class="custom-select-dropdown" (click)="$event.stopPropagation()">
+                      @for (priority of priorityOptions; track priority.value) {
+                        <button 
+                          type="button"
+                          class="custom-select-option"
+                          [class.selected]="task()?.priority === priority.value"
+                          (click)="selectPriority(priority.value)">
+                          <span class="priority-emoji">{{ priority.emoji }}</span>
+                          <span class="priority-label">{{ priority.label }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="property-row">
+              <div class="property-label">Start date</div>
+              <div class="property-value">
+                <div class="due-date-wrapper" 
+                     [class.disabled]="isTimerRunning() || !hasEditPermission()" 
+                     (click)="!isTimerRunning() && hasEditPermission() && openStartDatePicker()">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span [class.no-date-text]="!task()?.startDate">{{ formatStartDate(task()?.startDate) }}</span>
+                  @if (task()?.startDate && !isTimerRunning() && hasEditPermission()) {
+                    <button class="clear-date-btn" (click)="clearStartDate($event)" type="button" title="Clear start date">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                      </svg>
+                    </button>
+                  }
+                  @if (isTimerRunning()) {
+                    <span class="timer-lock-icon" title="Cannot change start date while timer is running">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                      </svg>
+                    </span>
+                  }
+                  <input 
+                    type="date" 
+                    id="startDateInputPanel"
+                    class="hidden-date-input" 
+                    [value]="getFormattedStartDateForInput()"
+                    [disabled]="isTimerRunning() || !hasEditPermission()"
+                    (change)="onStartDateChange($event)"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <input 
+            type="file" 
+            #attachFileInput
+            (change)="onAttachmentFileSelected($event)"
+            style="display: none"
+          />
+          <div class="action-buttons">
+            <button class="action-btn" (click)="openAttachFileDialog()" [disabled]="uploadingAttachment()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+              </svg>
+              {{ uploadingAttachment() ? 'Uploading...' : 'Attach file' }}
+            </button>
+            @if (!isTimerRunning()) {
+              <button class="action-btn" (click)="startTimer()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Start timer
+              </button>
+            } @else {
+              <button class="action-btn timer-running" (click)="stopTimer()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6" />
+                </svg>
+                {{ formatTimerDisplay(currentTimerSeconds()) }}
+              </button>
+            }
+            <button class="action-btn" (click)="openLogTimeModal()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Log time
+            </button>
+            <button class="action-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+              </svg>
+              Add tag
+            </button>
+            <button class="action-btn">?</button>
+          </div>
+
+          <!-- Description Section -->
+          <div class="section">
+            <div class="section-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7" />
+              </svg>
+              <h3>Description</h3>
+            </div>
+            <div class="section-content">
+              <div class="description-text" [innerHTML]="task()?.taskDescription || 'Task description'"></div>
+            </div>
+          </div>
+
+          <!-- Subtasks Section -->
+          <div class="section">
+            <div class="section-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              <h3>Subtasks</h3>
+              <span class="count-badge">{{ task()?.subtasks?.length || 0 }}</span>
+            </div>
+            <div class="section-content">
+              @if ((task()?.subtasks?.length ?? 0) > 0) {
+                @for (subtask of task()?.subtasks ?? []; track subtask.id) {
+                  <div class="subtask-item">
+                    <input 
+                      type="checkbox" 
+                      [checked]="subtask.isCompleted"
+                      (change)="toggleSubtask(subtask)"
+                    />
+                    <span [class.completed]="subtask.isCompleted">{{ subtask.name }}</span>
+                  </div>
+                }
+              } @else {
+                <p class="no-data-text">No subtasks</p>
+              }
+            </div>
+          </div>
+
+          <!-- Attachments Section -->
+          <div class="section">
+            <div class="section-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+              </svg>
+              <h3>Attachments</h3>
+              <span class="count-badge">{{ attachments().length }}</span>
+            </div>
+            <div class="section-content">
+              @if (attachments().length > 0) {
+                <div class="attachments-list">
+                  @for (attachment of attachments(); track attachment.id) {
+                    <div class="attachment-item" [class.image-attachment]="isImageFile(attachment.mimeType)">
+                      @if (isImageFile(attachment.mimeType)) {
+                        <!-- Image Preview Thumbnail -->
+                        <div class="attachment-image-preview" (click)="viewAttachmentImage(attachment.id)">
+                          <img [src]="getAttachmentImageUrl(attachment.id)" [alt]="attachment.originalName" />
+                        </div>
+                      } @else {
+                        <!-- File Icon for non-images -->
+                        <span class="attachment-icon">{{ getFileIcon(attachment.mimeType) }}</span>
+                      }
+                      <div class="attachment-info">
+                        <span class="attachment-name" (click)="downloadAttachment(attachment)">{{ attachment.originalName }}</span>
+                        <div class="attachment-meta">
+                          <span class="attachment-size">{{ formatFileSize(attachment.fileSize) }}</span>
+                          <span class="attachment-separator">?</span>
+                          <span class="attachment-uploader">{{ attachment.uploader?.userName }}</span>
+                          <span class="attachment-separator">?</span>
+                          <span class="attachment-date">{{ formatDate(attachment.uploadedDate) }}</span>
+                        </div>
+                      </div>
+                      <div class="attachment-actions">
+                        <button class="action-icon-btn" (click)="downloadAttachment(attachment)" title="Download">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                          </svg>
+                        </button>
+                        <button class="action-icon-btn delete" (click)="deleteAttachment(attachment.id)" title="Delete">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="no-data-text">No attachments</p>
+              }
+            </div>
+          </div>
+
+          <!-- Time Tracking Section -->
+          <div class="section">
+            <div class="section-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h3>Time tracking</h3>
+              <span class="count-badge">{{ timeLogs().length }}</span>
+            </div>
+            <div class="section-content">
+              @if (timeLogs().length > 0) {
+                <div class="time-summary">
+                  <div class="time-summary-item">
+                    <span class="time-summary-label">Total time spent:</span>
+                    <span class="time-summary-value">{{ getTotalTimeSpent() }}</span>
+                  </div>
+                  <div class="time-summary-item">
+                    <span class="time-summary-label">Estimated:</span>
+                    <span class="time-summary-value">{{ formatHours(task()?.estimatedHours) }}</span>
+                  </div>
+                </div>
+                
+                <div class="time-logs-list">
+                  @for (log of timeLogs(); track log.id) {
+                    <div class="time-log-item">
+                      <div class="time-log-main">
+                        <div class="time-log-avatar">
+                          <div class="avatar-sm">{{ getUserInitials(log.user?.userName) }}</div>
+                        </div>
+                        <div class="time-log-details">
+                          <div class="time-log-time">{{ formatHoursDisplay(getHoursFromLog(log)) }}</div>
+                          <div class="time-log-desc">{{ log.description || 'No description' }}</div>
+                          <div class="time-log-date">{{ formatTimeLogDate(log.createdDate) }}</div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="no-data-text">No time logged yet. Click "Start timer" or "Log time" to track your work.</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Right Panel - Activity/Comments -->
+    <div class="activity-panel">
+      @if (task()) {
+        <div class="activity-header">
+          <h3 class="activity-title">Activity</h3>
+          <!-- As in the production bundle (chunk-WN4PKLBZ.js): Comments, History, All, without counts -->
+          <div class="activity-filters">
+            <button 
+              class="filter-btn" 
+              [class.active]="activityView() === 'comments'"
+              (click)="setActivityView('comments')">
+              Comments
+            </button>
+            <button 
+              class="filter-btn" 
+              [class.active]="activityView() === 'history'"
+              (click)="setActivityView('history')">
+              History
+            </button>
+            <button 
+              class="filter-btn" 
+              [class.active]="activityView() === 'all'"
+              (click)="setActivityView('all')">
+              All
+            </button>
+          </div>
+        </div>
+        
+        <div class="activity-list">
+          @if (getFilteredActivity().length > 0) {
+            @for (item of getFilteredActivity(); track item.id) {
+              <div class="activity-item" [class.comment-item]="item.type === 'comment'">
+                <div class="activity-avatar">
+                  <div class="avatar-sm">{{ getUserInitials(item.user?.userName) }}</div>
+                </div>
+                <div class="activity-content">
+                  <div class="activity-header-line">
+                    <span class="activity-user">{{ item.user?.userName || 'Unknown' }}</span>
+                    <span class="activity-time">{{ formatActivityDate(item) }}</span>
+                  </div>
+                  <div class="activity-text" [class.comment-text]="item.type === 'comment'">
+                    @if (item.type === 'comment') {
+                      <p>{{ item.commentText }}</p>
+                    } @else {
+                      <p>
+                        <span class="history-action">{{ formatFieldName(item.fieldChanged) }}</span>
+                        @if (item.oldValue && item.newValue) {
+                          @if (item.fieldChanged === 'status') {
+                            <span class="history-detail">
+                              <span class="status-badge-small" [attr.data-status]="item.oldValue">{{ item.oldValue }}</span>
+                              <span class="arrow">&#8594;</span>
+                              <span class="status-badge-small" [attr.data-status]="item.newValue">{{ item.newValue }}</span>
+                            </span>
+                          } @else {
+                            <span class="history-detail">
+                              <span class="value-badge">{{ formatHistoryValue(item.oldValue, item.fieldChanged) }}</span>
+                              <span class="arrow">&#8594;</span>
+                              <span class="value-badge">{{ formatHistoryValue(item.newValue, item.fieldChanged) }}</span>
+                            </span>
+                          }
+                        }
+                      </p>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          } @else {
+            <div class="activity-empty">
+              @if (activityView() === 'comments') {
+                <p>No comments yet. Be the first to comment!</p>
+              } @else if (activityView() === 'history') {
+                <p>No history available.</p>
+              } @else {
+                <p>No activity yet.</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="comment-input">
+          <input 
+            type="text" 
+            placeholder="Add a comment..." 
+            [ngModel]="newCommentText()"
+            (ngModelChange)="newCommentText.set($event)"
+            (keypress)="handleCommentKeyPress($event)"
+            [disabled]="sendingComment()"
+          />
+          <button 
+            class="send-btn" 
+            (click)="sendComment()"
+            [disabled]="!newCommentText().trim() || sendingComment()"
+            title="Send comment">
+            @if (sendingComment()) {
+              <svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" opacity="0.25"/>
+                <path d="M12 2a10 10 0 0 1 10 10" opacity="0.75"/>
+              </svg>
+            } @else {
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            }
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Image Preview Modal -->
+@if (showImagePreview) {
+  <div class="image-preview-overlay" (click)="closeImagePreview()">
+    <div class="image-preview-container" (click)="$event.stopPropagation()">
+      <button class="preview-close-btn" (click)="closeImagePreview()" type="button">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+      <img [src]="previewImageSrc" alt="Preview" class="preview-image" />
+    </div>
+  </div>
+}
+
+<!-- Log Time Modal -->
+@if (showLogTimeModal()) {
+  <div class="modal-overlay" (click)="closeLogTimeModal()">
+    <div class="log-time-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Log time</h3>
+        <button class="close-modal-btn" (click)="closeLogTimeModal()" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Time spent</label>
+          <div class="time-input-group">
+            <div class="time-input-field">
+              <input 
+                type="number" 
+                [(ngModel)]="manualTimeLog.hours"
+                min="0"
+                placeholder="0"
+              />
+              <span class="time-unit">hours</span>
+            </div>
+            <div class="time-input-field">
+              <input 
+                type="number" 
+                [(ngModel)]="manualTimeLog.minutes"
+                min="0"
+                max="59"
+                placeholder="0"
+              />
+              <span class="time-unit">minutes</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Date</label>
+          <input 
+            type="date" 
+            [(ngModel)]="manualTimeLog.logDate"
+            class="date-input"
+          />
+        </div>
+        
+        <div class="form-group">
+          <label>Description (optional)</label>
+          <textarea 
+            [(ngModel)]="manualTimeLog.description"
+            placeholder="What did you work on?"
+            rows="3"
+            class="description-input"
+          ></textarea>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeLogTimeModal()" type="button">Cancel</button>
+        <button class="btn-primary" (click)="saveManualTimeLog()" type="button">Save time log</button>
+      </div>
+    </div>
+  </div>
+}

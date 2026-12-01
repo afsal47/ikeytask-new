@@ -1,0 +1,62 @@
+<div class="auth-container">
+  <div class="auth-card">
+    @if (loading() && !accepted() && !declined()) {
+      <div class="loading-container">
+        <p-progressSpinner></p-progressSpinner>
+        <p class="mt-4">Processing invitation...</p>
+      </div>
+    }
+
+    @if (accepted()) {
+      <div class="success-container">
+        <div class="success-icon">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="10" fill="#10b981" opacity="0.2"/>
+            <path d="M9 12l2 2 4-4" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>Invitation has been accepted</h1>
+        <div class="project-info">
+          <div class="info-icon">ℹ️</div>
+          <span>{{ projectName() }}</span>
+        </div>
+        <p class="description">
+          You accepted this invitation. Now you can see this project in your account (shared with me). 
+          You can leave it at any moment in the People section.
+        </p>
+        <p-button
+          label="Open Bordio app"
+          (onClick)="openApp()"
+          styleClass="w-full mt-4"
+          severity="primary">
+        </p-button>
+      </div>
+    }
+
+    @if (declined()) {
+      <div class="declined-container">
+        <h1>Invitation Declined</h1>
+        <p class="description">
+          You have declined this project invitation. You can close this page.
+        </p>
+      </div>
+    }
+
+    @if (error() && !accepted() && !declined()) {
+      <div class="error-container">
+        <p-message severity="error" [text]="error()" [closable]="false" styleClass="w-full mb-4"></p-message>
+        <p-button
+          label="Go to Projects"
+          (onClick)="openApp()"
+          styleClass="w-full"
+          severity="secondary">
+        </p-button>
+      </div>
+    }
+
+    @if (success()) {
+      <p-message severity="success" [text]="success()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+  </div>
+</div>
+

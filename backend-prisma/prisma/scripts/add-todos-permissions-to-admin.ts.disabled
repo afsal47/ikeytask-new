@@ -1,0 +1,98 @@
+/* DISABLED - Obsolete migration script after tenant removal
+ * Re-enable and fix when needed
+ */
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function addTodosPermissionsToAdmin() {
+  console.log('🔄 Adding todos permissions to Admin role...');
+
+  try {
+    // Get todos permissions
+    const todosPermissions = await prisma.permission.findMany({
+      where: {
+        code: {
+          startsWith: 'todos',
+        },
+      },
+    });
+
+    console.log(`Found ${todosPermissions.length} todos permissions:`, todosPermissions.map(p => p.code));
+
+    if (todosPermissions.length === 0) {
+      console.log('❌ No todos permissions found. Please run seed first.');
+      return;
+    }
+
+    // Get all tenants
+    const tenants = await prisma.tenant.findMany();
+
+    for (const tenant of tenants) {
+      // Find Admin role for this tenant
+      const adminRole = await prisma.role.findFirst({
+        where: {
+          tenantId: tenant.id,
+          name: 'Admin',
+        },
+        include: {
+          rolePermissions: {
+            include: {
+              permission: true,
+            },
+          },
+        },
+      });
+
+      if (!adminRole) {
+        console.log(`⚠️  No Admin role found for tenant ${tenant.tenantName}`);
+        continue;
+      }
+
+      // Check which todos permissions are missing
+      const currentPermissionCodes = adminRole.rolePermissions.map(rp => rp.permission.code);
+      const missingPermissions = todosPermissions.filter(
+        perm => !currentPermissionCodes.includes(perm.code)
+      );
+
+      if (missingPermissions.length > 0) {
+        // Add missing permissions
+        await prisma.rolePermission.createMany({
+          data: missingPermissions.map(perm => ({
+            roleId: adminRole.id,
+            permissionId: perm.id,
+          })),
+          skipDuplicates: true,
+        });
+        console.log(`✅ Added ${missingPermissions.length} todos permissions to Admin role in tenant ${tenant.tenantName}`);
+      } else {
+        console.log(`✅ Admin role in tenant ${tenant.tenantName} already has all todos permissions`);
+      }
+    }
+
+    console.log('🎉 Completed!');
+  } catch (error) {
+    console.error('❌ Error:', error);
+    process.exit(1);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+addTodosPermissionsToAdmin();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

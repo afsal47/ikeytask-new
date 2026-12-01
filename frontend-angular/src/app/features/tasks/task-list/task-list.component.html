@@ -1,0 +1,460 @@
+<p-toast></p-toast>
+
+<div class="page-container">
+  <div class="page-header">
+    <p-button 
+      *hasPermission="'tasks.create'"
+      label="Add new"
+      icon="pi pi-plus"
+      (onClick)="openCreateModal()"
+      severity="primary">
+    </p-button>
+    
+    <p-button 
+      label="Table view"
+      icon="pi pi-table"
+      [text]="true"
+      severity="secondary">
+    </p-button>
+
+    <p-button 
+      label="Kanban board"
+      icon="pi pi-th-large"
+      [text]="true"
+      severity="secondary">
+    </p-button>
+
+    <p-button 
+      icon="pi pi-filter"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary">
+    </p-button>
+
+    <div class="spacer"></div>
+
+    <div class="timer-display">
+      <i class="pi pi-clock"></i>
+      00:16:52
+    </div>
+
+    <p-button 
+      label="Search"
+      icon="pi pi-search"
+      [text]="true"
+      severity="secondary">
+    </p-button>
+
+    <p-button 
+      icon="pi pi-bell"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary">
+    </p-button>
+
+    <div class="user-avatar-header">
+      <div class="avatar-circle">{{ getUserInitials(getCurrentUserName()) }}</div>
+    </div>
+
+    <p-button 
+      icon="pi pi-cog"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary">
+    </p-button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">
+      <p-progressSpinner></p-progressSpinner>
+    </div>
+  } @else {
+    @if (tasks().length === 0) {
+      <div class="empty-state">
+        <h3>{{ isMyWorkMode() ? 'No tasks assigned to you' : 'No tasks yet' }}</h3>
+        <p>{{ isMyWorkMode() ? 'You don\'t have any tasks assigned to you at the moment.' : 'Create your first task to get started' }}</p>
+        @if (!isMyWorkMode()) {
+          <p-button 
+            *hasPermission="'tasks.create'"
+            label="Add new"
+            icon="pi pi-plus"
+            (onClick)="openCreateModal()"
+            severity="primary">
+          </p-button>
+        }
+      </div>
+    } @else {
+      <div class="tasks-section">
+        <div class="section-header">
+          <p-button 
+            [icon]="isTasksExpanded() ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+            [text]="true"
+            [rounded]="true"
+            (onClick)="toggleTasksSection()"
+            severity="secondary">
+          </p-button>
+          <h3>{{ isMyWorkMode() ? 'My Work' : 'Active tasks' }}</h3>
+          <span class="task-count">{{ tasks().length }}</span>
+        </div>
+
+        @if (isTasksExpanded()) {
+          @if (isMyWorkMode() && projectsWithTasks().length > 0) {
+            <!-- Project-grouped view for My Work -->
+            <div class="projects-grouped-view">
+              @for (projectInfo of projectsWithTasks(); track projectInfo.projectId) {
+                <div class="project-group">
+                  <div class="project-header" (click)="toggleProject(projectInfo.projectId)">
+                    <p-button 
+                      [icon]="isProjectExpanded(projectInfo.projectId) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="secondary"
+                      styleClass="p-0">
+                    </p-button>
+                    <span class="project-name-header">{{ projectInfo.projectName }}</span>
+                    <span class="project-task-count">{{ projectInfo.taskCount }} task{{ projectInfo.taskCount !== 1 ? 's' : '' }}</span>
+                  </div>
+                  
+                  @if (isProjectExpanded(projectInfo.projectId)) {
+                    <div class="project-tasks">
+                      <p-table 
+                        [value]="getProjectTasks(projectInfo.projectId)" 
+                        [paginator]="false"
+                        styleClass="p-datatable-sm"
+                        [rowHover]="true"
+                        (onRowClick)="onRowClick($event)">
+                        <ng-template pTemplate="header">
+                          <tr>
+                            <th style="width: 30px;"></th>
+                            <th>Task Name</th>
+                            <th>Status</th>
+                            <th>Type</th>
+                            <th>Due Date</th>
+                            <th>Priority</th>
+                            <th>Assignee</th>
+                            <th>Estimated</th>
+                            <th>Spent</th>
+                            <th style="width: 50px;"></th>
+                          </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-task>
+                          <tr class="task-row" (click)="onTaskClick(task)">
+                            <td>
+                              <p-checkbox (click)="$event.stopPropagation()"></p-checkbox>
+                            </td>
+                            <td>
+                              <div class="task-name-wrapper">
+                                <span class="task-name">{{ task.taskTitle }}</span>
+                                @if (task._count?.comments > 0) {
+                                  <p-tag [value]="task._count.comments.toString()" severity="info" styleClass="ml-2">
+                                    <i class="pi pi-comments mr-1"></i>
+                                  </p-tag>
+                                }
+                              </div>
+                            </td>
+                            <td>
+                              <p-tag 
+                                [value]="task.status || 'Scheduled'"
+                                [severity]="getStatusSeverity(task.status)">
+                              </p-tag>
+                            </td>
+                            <td>
+                              <p-tag 
+                                [value]="task.taskType || 'Operational'"
+                                [severity]="getTypeSeverity(task.taskType)">
+                                <i class="pi pi-file mr-1"></i>
+                              </p-tag>
+                            </td>
+                            <td>
+                              {{ task.dueDate ? (task.dueDate | date:'MMM d, yyyy') : '–' }}
+                            </td>
+                            <td>
+                              <p-tag 
+                                [value]="task.priority || '–'"
+                                [severity]="getPrioritySeverity(task.priority)">
+                              </p-tag>
+                            </td>
+                            <td>
+                              <div class="assignee-info">
+                                <div class="assignee-avatar">
+                                  {{ getUserInitials(task.assignee?.userName || 'Me') }}
+                                </div>
+                                <span class="assignee-name">{{ task.assignee?.userName || 'Me' }}</span>
+                              </div>
+                            </td>
+                            <td>
+                              {{ task.estimatedHours ? formatHours(task.estimatedHours) : '–' }}
+                            </td>
+                            <td>
+                              {{ task.actualHours ? formatHours(task.actualHours) : '0h' }}
+                            </td>
+                            <td>
+                              <p-button 
+                                icon="pi pi-ellipsis-v"
+                                [text]="true"
+                                [rounded]="true"
+                                severity="secondary"
+                                (onClick)="$event.stopPropagation(); toggleTaskMenu(task.id)">
+                              </p-button>
+                            </td>
+                          </tr>
+                        </ng-template>
+                      </p-table>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <!-- Regular table view (fallback for My Work or project-specific tasks) -->
+            <p-table 
+              [value]="tasks()" 
+              [paginator]="false"
+              styleClass="p-datatable-sm"
+              [rowHover]="true"
+              (onRowClick)="onRowClick($event)">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th style="width: 30px;"></th>
+                  <th>Task Name</th>
+                  @if (isMyWorkMode()) {
+                    <th>Project</th>
+                  }
+                  <th>Status</th>
+                  <th>Type</th>
+                  <th>Due Date</th>
+                  <th>Priority</th>
+                  <th>Assignee</th>
+                  <th>Estimated</th>
+                  <th>Spent</th>
+                  <th style="width: 50px;"></th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-task>
+                <tr class="task-row" (click)="onTaskClick(task)">
+                  <td>
+                    <p-checkbox (click)="$event.stopPropagation()"></p-checkbox>
+                  </td>
+                  <td>
+                    <div class="task-name-wrapper">
+                      <span class="task-name">{{ task.taskTitle }}</span>
+                      @if (task._count?.comments > 0) {
+                        <p-tag [value]="task._count.comments.toString()" severity="info" styleClass="ml-2">
+                          <i class="pi pi-comments mr-1"></i>
+                        </p-tag>
+                      }
+                    </div>
+                  </td>
+                  @if (isMyWorkMode()) {
+                    <td>
+                      <span class="project-name">{{ task.project?.projectName || 'N/A' }}</span>
+                    </td>
+                  }
+                  <td>
+                    <p-tag 
+                      [value]="task.status || 'Scheduled'"
+                      [severity]="getStatusSeverity(task.status)">
+                    </p-tag>
+                  </td>
+                  <td>
+                    <p-tag 
+                      [value]="task.taskType || 'Operational'"
+                      [severity]="getTypeSeverity(task.taskType)">
+                      <i class="pi pi-file mr-1"></i>
+                    </p-tag>
+                  </td>
+                  <td>
+                    {{ task.dueDate ? (task.dueDate | date:'MMM d, yyyy') : '–' }}
+                  </td>
+                  <td>
+                    <p-tag 
+                      [value]="task.priority || '–'"
+                      [severity]="getPrioritySeverity(task.priority)">
+                    </p-tag>
+                  </td>
+                  <td>
+                    <div class="assignee-info">
+                      <div class="assignee-avatar">
+                        {{ getUserInitials(task.assignee?.userName || 'Me') }}
+                      </div>
+                      <span class="assignee-name">{{ task.assignee?.userName || 'Me' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    {{ task.estimatedHours ? formatHours(task.estimatedHours) : '–' }}
+                  </td>
+                  <td>
+                    {{ task.actualHours ? formatHours(task.actualHours) : '0h' }}
+                  </td>
+                  <td>
+                    <p-button 
+                      icon="pi pi-ellipsis-v"
+                      [text]="true"
+                      [rounded]="true"
+                      severity="secondary"
+                      (onClick)="$event.stopPropagation(); toggleTaskMenu(task.id)">
+                    </p-button>
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+
+            @if (!isMyWorkMode()) {
+              <p-button 
+                label="Create task"
+                icon="pi pi-plus"
+                (onClick)="openCreateModal()"
+                [outlined]="true"
+                severity="primary"
+                styleClass="mt-3 w-full">
+              </p-button>
+            }
+          }
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- Create Task Modal -->
+<p-dialog 
+  header="Create task"
+  [(visible)]="showCreateModal"
+  [modal]="true"
+  [style]="{width: '900px', maxHeight: '90vh'}"
+  [maximizable]="true"
+  (onHide)="closeCreateModal()">
+  <div class="create-task-modal-content">
+    <!-- Left Side - Main Form -->
+    <div class="modal-main">
+      <div class="modal-form">
+        <input
+          pInputText
+          [(ngModel)]="newTask.taskTitle"
+          placeholder="Task name"
+          required
+          class="w-full mb-3"
+          style="font-size: 1.1rem; font-weight: 600;"
+        />
+
+        <textarea
+          pInputTextarea
+          [(ngModel)]="newTask.taskDescription"
+          placeholder="Task description"
+          rows="8"
+          class="w-full mb-3">
+        </textarea>
+
+        <div class="flex gap-2 mb-3">
+          <p-button icon="pi pi-file" [text]="true" [rounded]="true" severity="secondary" size="small"></p-button>
+          <p-button icon="pi pi-link" [text]="true" [rounded]="true" severity="secondary" size="small"></p-button>
+          <p-button icon="pi pi-comments" [text]="true" [rounded]="true" severity="secondary" size="small"></p-button>
+        </div>
+
+        <div class="flex gap-2 mb-3">
+          <p-button label="Add subtask" icon="pi pi-check-square" [text]="true" severity="secondary" size="small"></p-button>
+          <p-button label="Attach file" icon="pi pi-paperclip" [text]="true" severity="secondary" size="small"></p-button>
+          <p-button label="Add tag" icon="pi pi-tag" [text]="true" severity="secondary" size="small"></p-button>
+        </div>
+      </div>
+
+      <!-- Right Side - Metadata -->
+      <div class="modal-sidebar">
+        <div class="metadata-section mb-3">
+          <label class="block mb-2 font-semibold">Type</label>
+          <p-dropdown
+            [(ngModel)]="newTask.taskType"
+            [options]="taskTypeDropdownOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full">
+          </p-dropdown>
+        </div>
+
+        <div class="metadata-section mb-3">
+          <label class="block mb-2 font-semibold">Status</label>
+          <p-dropdown
+            [(ngModel)]="newTask.status"
+            [options]="statusDropdownOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full">
+          </p-dropdown>
+        </div>
+
+        <div class="metadata-section mb-3">
+          <label class="block mb-2 font-semibold">Assignee *</label>
+          <p-dropdown
+            [(ngModel)]="newTask.assignedTo"
+            [options]="userOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select assignee"
+            required
+            styleClass="w-full">
+          </p-dropdown>
+        </div>
+
+        <div class="metadata-section mb-3">
+          <label class="block mb-2 font-semibold">Priority</label>
+          <p-dropdown
+            [(ngModel)]="newTask.priority"
+            [options]="priorityOptions"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-full">
+          </p-dropdown>
+        </div>
+
+        <div class="metadata-section mb-3">
+          <label class="block mb-2 font-semibold">Due date</label>
+          <p-calendar
+            [(ngModel)]="newTask.dueDate"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            placeholder="No due date"
+            styleClass="w-full"
+            inputStyleClass="w-full">
+          </p-calendar>
+        </div>
+
+        <div class="metadata-section mb-3">
+          <label class="block mb-2 font-semibold">Estimated time (hours)</label>
+          <input
+            pInputText
+            type="number"
+            [(ngModel)]="newTask.estimatedHours"
+            placeholder="0"
+            min="0"
+            step="0.5"
+            class="w-full"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeCreateModal()"
+        [outlined]="true"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        label="Create task"
+        icon="pi pi-check"
+        (onClick)="createTask()"
+        severity="primary">
+      </p-button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Task Detail Panel (same as project detail page) -->
+@if (showTaskPanel() && selectedTaskId()) {
+  <app-task-detail-panel 
+    [taskId]="selectedTaskId()!" 
+    (close)="closeTaskPanel()" 
+    (taskUpdated)="onTaskUpdated($event)">
+  </app-task-detail-panel>
+}

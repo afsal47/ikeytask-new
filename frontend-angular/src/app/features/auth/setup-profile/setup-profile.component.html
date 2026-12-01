@@ -1,0 +1,80 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Set Up Your Profile</h1>
+      <p class="text-muted">Choose a username and add your profile picture</p>
+    </div>
+
+    @if (error()) {
+      <p-message severity="error" [text]="error()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="form-group text-center mb-4">
+        <div class="profile-picture-container">
+          @if (profilePicture) {
+            <img [src]="profilePicture" alt="Profile" class="profile-picture" />
+            <button
+              type="button"
+              class="remove-picture-btn"
+              (click)="removePicture()"
+              pButton
+              icon="pi pi-times"
+              [rounded]="true"
+              severity="danger"
+              [text]="true">
+            </button>
+          } @else {
+            <div class="profile-picture-placeholder">
+              <i class="pi pi-user" style="font-size: 3rem;"></i>
+            </div>
+          }
+        </div>
+        <p-fileUpload
+          mode="basic"
+          accept="image/*"
+          [maxFileSize]="5000000"
+          (onSelect)="onFileSelect($event)"
+          chooseLabel="Upload Photo"
+          chooseIcon="pi pi-upload"
+          styleClass="mt-2">
+        </p-fileUpload>
+      </div>
+
+      <!-- Display firstName and lastName as read-only (from registration) -->
+      @if (firstName || lastName) {
+        <div class="form-group mb-3">
+          <label class="block mb-2 text-sm text-gray-600">Name</label>
+          <div class="p-3 bg-gray-50 rounded border border-gray-200">
+            <p class="text-gray-800 font-medium">{{ firstName }} {{ lastName }}</p>
+            <p class="text-xs text-gray-500 mt-1">This was provided during registration</p>
+          </div>
+        </div>
+      }
+
+      <div class="form-group">
+        <label for="userName" class="block mb-2">Username</label>
+        <input
+          pInputText
+          id="userName"
+          [(ngModel)]="userName"
+          name="userName"
+          placeholder="Enter your username"
+          required
+          class="w-full"
+        />
+        <small class="text-gray-500 text-xs mt-1 block">This will be your display name</small>
+      </div>
+
+      <p-button
+        type="submit"
+        label="{{ loading() ? 'Saving...' : 'Continue' }}"
+        [disabled]="loading()"
+        [loading]="loading()"
+        styleClass="w-full"
+        severity="primary">
+      </p-button>
+    </form>
+  </div>
+</div>
+

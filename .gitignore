@@ -1,0 +1,58 @@
+# Dependencies
+node_modules/
+# frontend-angular/node_modules.old is a renamed old node_modules copy (esbuild/rollup binaries)
+node_modules.old/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment files (the template stays tracked)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+out/
+out-tsc/
+.angular/
+*.tsbuildinfo
+
+# backend-prisma: stale tsc output sitting next to the seed sources.
+# Every file matched here has a .ts source beside it, so the output can be rebuilt.
+# backend-prisma/prisma/scripts/*.js is deliberately NOT ignored: those files have
+# no .ts source and are the only copy.
+backend-prisma/prisma/*.js
+backend-prisma/prisma/*.js.map
+backend-prisma/prisma/*.d.ts
+backend-prisma/prisma/seeds/*.js
+backend-prisma/prisma/seeds/*.js.map
+backend-prisma/prisma/seeds/*.d.ts
+backend-prisma/prisma/constants/*.js
+backend-prisma/prisma/constants/*.js.map
+backend-prisma/prisma/constants/*.d.ts
+
+# Uploads
+uploads/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-workspace
+
+*.pdf
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Testing
+coverage/
+.nyc_output/

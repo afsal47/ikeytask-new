@@ -1,0 +1,94 @@
+/**
+ * Migration script to assign Admin role to existing users who don't have a role
+ * Run this script once to migrate existing users to the new role system
+ * 
+ * Usage: npx ts-node prisma/scripts/assign-roles-to-users.ts
+ */
+
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function assignRolesToUsers() {
+  console.log('🔄 Starting role assignment migration...');
+
+  try {
+    // Get all users without roles
+    const usersWithoutRoles = await prisma.user.findMany({
+      where: {
+        roleId: null,
+      },
+      include: {
+        tenant: true,
+      },
+    });
+
+    console.log(`Found ${usersWithoutRoles.length} users without roles`);
+
+    for (const user of usersWithoutRoles) {
+      // Try to find or create an Admin role for this tenant
+      let adminRole = await prisma.role.findFirst({
+        where: {
+          tenantId: user.tenantId,
+          name: 'Admin',
+        },
+      });
+
+      if (!adminRole) {
+        // Get all permissions
+        const allPermissions = await prisma.permission.findMany();
+        
+        // Create Admin role with all permissions
+        adminRole = await prisma.role.create({
+          data: {
+            tenantId: user.tenantId,
+            name: 'Admin',
+            description: 'Administrator with full system access',
+            status: 'Active',
+            rolePermissions: {
+              create: allPermissions.map(perm => ({
+                permissionId: perm.id,
+              })),
+            },
+          },
+        });
+        console.log(`✅ Created Admin role for tenant ${user.tenant.tenantName}`);
+      }
+
+      // Assign Admin role to user
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          roleId: adminRole.id,
+        },
+      });
+
+      console.log(`✅ Assigned Admin role to user ${user.email}`);
+    }
+
+    console.log('🎉 Migration completed successfully!');
+  } catch (error) {
+    console.error('❌ Migration failed:', error);
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+assignRolesToUsers();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,196 @@
+<div class="calendar-wrapper">
+  <!-- Calendar Section -->
+  <div class="calendar-container">
+    <!-- Header -->
+    <div class="calendar-header">
+      <p-button 
+        label="Today"
+        icon="pi pi-circle-fill"
+        (onClick)="goToToday()"
+        [text]="true"
+        severity="secondary">
+      </p-button>
+      
+      <p-button 
+        icon="pi pi-chevron-left"
+        (onClick)="previousDay()"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary">
+      </p-button>
+      
+      <p-button 
+        icon="pi pi-chevron-right"
+        (onClick)="nextDay()"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary">
+      </p-button>
+
+      <p-dropdown
+        [(ngModel)]="filterProjectId"
+        [options]="projectOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Filter by project"
+        (onChange)="onProjectFilterChange()"
+        [showClear]="true"
+        styleClass="ml-2"
+        [style]="{'min-width': '200px'}">
+      </p-dropdown>
+    </div>
+
+    <!-- 5-Day Column View -->
+    <div class="calendar-columns">
+      @for (day of calendarDays(); track day.date.getTime(); let i = $index) {
+        <div class="day-column" [class.current-day]="day.isToday" [class.middle-column]="i === 2">
+          <!-- Day Header -->
+          <div class="day-header">
+            <div class="month-year-label">
+              {{ day.date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) }}
+            </div>
+            <div class="date-day-row">
+              <span class="day-number" [class.today-number]="day.isToday">
+                {{ day.dayNumber }}
+              </span>
+              <span class="day-name">
+                {{ day.date.toLocaleDateString('en-US', { weekday: 'short' }) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Tasks List (Stacked Vertically) -->
+          <div class="tasks-column-content" [class.has-tasks]="day.tasks.length > 0">
+            @if (day.tasks.length > 0) {
+              @for (task of day.tasks; track task.id) {
+                <div 
+                  class="task-card" 
+                  [style.border-left-color]="getStatusColor(task.status)"
+                  (click)="viewTaskDetail(task.id, $event)">
+                  
+                  <div class="task-card-header">
+                    @if (task.assignee) {
+                      <div class="task-avatar">
+                        {{ getUserInitials(task.assignee.userName) }}
+                      </div>
+                    }
+                    <div class="task-title-section">
+                      <div class="task-title">{{ task.taskTitle }}</div>
+                    </div>
+                  </div>
+
+                  <div class="task-tags flex gap-1">
+                    <p-tag 
+                      [value]="task.priority"
+                      [severity]="getPrioritySeverity(task.priority)"
+                      styleClass="text-xs">
+                    </p-tag>
+                    <p-tag 
+                      [value]="task.taskType"
+                      severity="info"
+                      styleClass="text-xs">
+                    </p-tag>
+                  </div>
+
+                  <div class="task-footer">
+                    <span class="task-time-info">
+                      {{ formatHours(task.actualHours || 0) }} / {{ formatHours(task.estimatedHours || 0) }}
+                    </span>
+                    <div class="task-icons">
+                      @if (task.subtasks && task.subtasks.length > 0) {
+                        <span class="icon-badge">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                          </svg>
+                          <span class="icon-count">{{ getCompletedSubtaskCount(task) }}/{{ getSubtaskCount(task) }}</span>
+                        </span>
+                      }
+                      @if (task.comments && task.comments.length > 0) {
+                        <span class="icon-badge">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+                          </svg>
+                          <span class="icon-count">{{ getCommentCount(task) }}</span>
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+            
+            <!-- Create Actions (appears on hover for all days) -->
+            <div class="create-actions">
+              <!-- Icon Buttons -->
+              <div class="icon-buttons">
+                <div class="btn-wrapper">
+                  <button class="btn-icon btn-icon-check" (click)="openCreateTaskForDate(day.date)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                  </button>
+                  <div class="tooltip">Create Task</div>
+                </div>
+                
+                <div class="btn-wrapper">
+                  <button class="btn-icon btn-icon-calendar" (click)="openCreateEventForDate(day.date)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                      <path d="M16 2v4M8 2v4M3 10h18"/>
+                    </svg>
+                  </button>
+                  <div class="tooltip">Create Event</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Loading overlay -->
+    @if (loading()) {
+      <div class="loading-overlay">
+        <div class="spinner"></div>
+      </div>
+    }
+  </div>
+
+  <!-- Waiting List Sidebar -->
+  <div class="waiting-list">
+    <div class="waiting-list-header">
+      <h3>Waiting list</h3>
+      <span class="count-badge">{{ getUnscheduledTasks().length }}</span>
+      <button class="btn-add-small">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14m-7-7h14"/>
+        </svg>
+      </button>
+      <button class="btn-search-small">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="waiting-list-content">
+      @for (task of getUnscheduledTasks(); track task.id) {
+        <div class="waiting-task-card" (click)="viewTaskDetail(task.id, $event)">
+          <div class="waiting-task-info">
+            @if (task.assignee) {
+              <div class="avatar-small">
+                {{ getUserInitials(task.assignee.userName) }}
+              </div>
+            }
+            <span class="waiting-task-name">{{ task.assignee?.userName || 'Unassigned' }}</span>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-state">
+          <p>No waiting tasks</p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

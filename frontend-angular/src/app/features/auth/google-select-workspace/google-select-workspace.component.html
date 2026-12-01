@@ -1,0 +1,119 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="logo-placeholder mb-4">
+        <div class="logo-icon">iK</div>
+      </div>
+      <h1>Complete Your Registration</h1>
+      <p class="text-muted">Select your organization and workspace</p>
+    </div>
+
+    @if (googleUser()) {
+      <div class="user-info mb-4">
+        <div class="user-avatar">
+          @if (googleUser()!.profilePicture) {
+            <img [src]="googleUser()!.profilePicture" [alt]="googleUser()!.userName" />
+          } @else {
+            <div class="avatar-placeholder">{{ googleUser()!.userName.charAt(0).toUpperCase() }}</div>
+          }
+        </div>
+        <div class="user-details">
+          <p class="user-name">{{ googleUser()!.userName }}</p>
+          <p class="user-email">{{ googleUser()!.email }}</p>
+        </div>
+      </div>
+    }
+
+    @if (error()) {
+      <p-message severity="error" [text]="error()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+
+    <div class="mode-selector mb-4">
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode === 'join'"
+        (click)="setMode('join')">
+        Join Existing Workspace
+      </button>
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode === 'create'"
+        (click)="setMode('create')">
+        Create New Workspace
+      </button>
+    </div>
+
+    @if (mode === 'create') {
+      <div class="info-message mb-4">
+        <p class="text-sm text-muted">
+          <i class="pi pi-info-circle mr-2"></i>
+          A new personal workspace will be created for you automatically.
+        </p>
+      </div>
+    }
+
+    <form (ngSubmit)="onSubmit()">
+      @if (mode === 'join') {
+        <div class="form-group">
+          <label for="tenantCode" class="block mb-2 font-medium text-sm text-primary-900">Organization Code</label>
+          <p-iconField iconPosition="left" class="w-full">
+            <p-inputIcon styleClass="pi pi-building" />
+            <input
+              pInputText
+              id="tenantCode"
+              [(ngModel)]="tenantCode"
+              name="tenantCode"
+              placeholder="Enter organization code"
+              required
+              maxlength="20"
+              (input)="onTenantCodeChange($event)"
+              style="text-transform: uppercase;"
+              class="w-full"
+            />
+          </p-iconField>
+        </div>
+      }
+
+      @if (mode === 'join') {
+        <div class="form-group mt-4">
+          <label for="workspaceCode" class="block mb-2 font-medium text-sm text-primary-900">Workspace Code</label>
+          <p-iconField iconPosition="left" class="w-full">
+            <p-inputIcon styleClass="pi pi-briefcase" />
+            <input
+              pInputText
+              id="workspaceCode"
+              [(ngModel)]="workspaceCode"
+              name="workspaceCode"
+              placeholder="Enter workspace code"
+              required
+              maxlength="20"
+              (input)="onWorkspaceCodeChange($event)"
+              style="text-transform: uppercase;"
+              class="w-full"
+            />
+          </p-iconField>
+        </div>
+      }
+
+      <p-button
+        type="submit"
+        label="{{ loading() ? 'Completing Registration...' : 'Continue' }}"
+        [disabled]="loading()"
+        [loading]="loading()"
+        styleClass="w-full mt-4"
+        size="large"
+        severity="primary">
+      </p-button>
+    </form>
+
+    <div class="auth-footer mt-4 text-center">
+      <p class="text-sm text-secondary-600">
+        Don't have an organization?
+        <a routerLink="/auth/register-tenant" class="font-medium text-primary-600 hover:text-primary-700 no-underline hover:underline">Create organization</a>
+      </p>
+    </div>
+  </div>
+</div>
+

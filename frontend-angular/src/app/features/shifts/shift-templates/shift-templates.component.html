@@ -1,0 +1,306 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Shift Management</h1>
+      <p class="text-muted">Manage shift templates and user assignments</p>
+    </div>
+    <div class="flex gap-2">
+      <p-button 
+        label="User Assignments"
+        icon="pi pi-users"
+        [outlined]="true"
+        routerLink="/shifts/user-shifts"
+        styleClass="mr-2">
+      </p-button>
+      <!-- Owner-only, matching the production bundle (chunk-AMF3UAN3.js): shown only when activeWorkspaceIsOwner() -->
+      @if (workspaceStateService.activeWorkspaceIsOwner()) {
+        <p-button 
+          label="Create Template"
+          icon="pi pi-plus"
+          (onClick)="openAddModal()"
+          severity="primary">
+        </p-button>
+      }
+    </div>
+  </div>
+
+  <!-- No page-level error: as in the production bundle, a load failure only clears the list and shows a toast -->
+
+  @if (loading() && templates().length === 0) {
+    <div class="loading">
+      <p-progressSpinner></p-progressSpinner>
+    </div>
+  } @else {
+    <div class="card">
+      <p-table 
+        [value]="templates()" 
+        [paginator]="true"
+        [rows]="10"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Shift Name</th>
+            <th>Code</th>
+            <th>Time</th>
+            <th>Working Days</th>
+            <th>Scope</th>
+            <th>Default</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-template>
+          <tr>
+            <td>
+              <strong>{{ template.shiftName }}</strong>
+              @if (template.description) {
+                <br>
+                <small class="text-muted">{{ template.description }}</small>
+              }
+            </td>
+            <td>
+              <code>{{ template.shiftCode }}</code>
+            </td>
+            <td>
+              <span>{{ template.startTime }} - {{ template.endTime }}</span>
+              @if (template.breakStartTime && template.breakEndTime) {
+                <br>
+                <small class="text-muted">Break: {{ template.breakStartTime }} - {{ template.breakEndTime }}</small>
+              }
+            </td>
+            <td>{{ getWorkingDaysLabel(template) }}</td>
+            <td>
+              <p-tag 
+                [value]="getScopeLabel(template)"
+                [severity]="template.workspaceId ? 'info' : 'success'">
+              </p-tag>
+            </td>
+            <td>
+              @if (template.isDefault) {
+                <i class="pi pi-check-circle text-green-500"></i>
+              } @else {
+                <span class="text-muted">-</span>
+              }
+            </td>
+            <td>
+              <p-tag 
+                [value]="template.status"
+                [severity]="getStatusSeverity(template.status)">
+              </p-tag>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <p-button 
+                  label="Edit"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (onClick)="openEditModal(template)"
+                  styleClass="mr-2">
+                </p-button>
+                <p-button 
+                  label="Delete"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  (onClick)="deleteTemplate(template)">
+                </p-button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="8" class="text-center">
+              <p class="text-muted">No shift templates found. Create your first template!</p>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+</div>
+
+<!-- Shift Template Modal -->
+<p-dialog 
+  [header]="isEditing() ? 'Edit Shift Template' : 'Create Shift Template'"
+  [(visible)]="showModal"
+  [modal]="true"
+  [style]="{width: '600px'}"
+  (onHide)="closeModal()">
+  @if (error()) {
+    <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3"></p-message>
+  }
+
+  <form (ngSubmit)="onSubmit(); $event.preventDefault()">
+    @if (!isEditing()) {
+      <div class="form-group mb-3">
+        <label for="shiftCode" class="block mb-2">Shift Code *</label>
+        <input
+          pInputText
+          id="shiftCode"
+          [(ngModel)]="shiftCode"
+          name="shiftCode"
+          placeholder="e.g., MORNING, NIGHT, FLEXIBLE"
+          required
+          class="w-full"
+        />
+        <small class="text-muted">Unique identifier for this shift (uppercase recommended)</small>
+      </div>
+    }
+
+    <div class="form-group mb-3">
+      <label for="shiftName" class="block mb-2">Shift Name *</label>
+      <input
+        pInputText
+        id="shiftName"
+        [(ngModel)]="shiftName"
+        name="shiftName"
+        placeholder="e.g., Morning Shift, Night Shift"
+        required
+        class="w-full"
+      />
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="description" class="block mb-2">Description</label>
+      <textarea
+        pInputTextarea
+        id="description"
+        [(ngModel)]="description"
+        name="description"
+        placeholder="Describe this shift pattern"
+        rows="2"
+        class="w-full">
+      </textarea>
+    </div>
+
+    <!-- No "Workspace Scope" field: the production bundle (chunk-AMF3UAN3.js) always creates the template in the
+         active workspace (selectedWorkspaceId is set by resetForm). -->
+
+    <div class="grid grid-nogutter gap-3 mb-3">
+      <div class="col-6">
+        <label for="startTime" class="block mb-2">Start Time *</label>
+        <input
+          type="time"
+          id="startTime"
+          [(ngModel)]="startTime"
+          name="startTime"
+          required
+          class="w-full"
+        />
+      </div>
+      <div class="col-6">
+        <label for="endTime" class="block mb-2">End Time *</label>
+        <input
+          type="time"
+          id="endTime"
+          [(ngModel)]="endTime"
+          name="endTime"
+          required
+          class="w-full"
+        />
+      </div>
+    </div>
+
+    <div class="form-group mb-3">
+      <label class="block mb-2">Working Days *</label>
+      <div class="flex flex-wrap gap-2">
+        @for (day of dayOptions; track day.value) {
+          <p-button
+            [label]="day.label"
+            [outlined]="!isDaySelected(day.value)"
+            [severity]="isDaySelected(day.value) ? 'primary' : 'secondary'"
+            (onClick)="toggleDay(day.value)"
+            styleClass="text-sm">
+          </p-button>
+        }
+      </div>
+      <small class="text-muted">Select at least one working day</small>
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="timezone" class="block mb-2">Timezone</label>
+      <p-dropdown
+        id="timezone"
+        [(ngModel)]="timezone"
+        name="timezone"
+        [options]="timezoneOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="grid grid-nogutter gap-3 mb-3">
+      <div class="col-6">
+        <label for="breakStartTime" class="block mb-2">Break Start Time</label>
+        <input
+          type="time"
+          id="breakStartTime"
+          [(ngModel)]="breakStartTime"
+          name="breakStartTime"
+          class="w-full"
+        />
+      </div>
+      <div class="col-6">
+        <label for="breakEndTime" class="block mb-2">Break End Time</label>
+        <input
+          type="time"
+          id="breakEndTime"
+          [(ngModel)]="breakEndTime"
+          name="breakEndTime"
+          class="w-full"
+        />
+      </div>
+    </div>
+
+    <div class="form-group mb-3">
+      <p-checkbox
+        [(ngModel)]="isDefault"
+        [binary]="true"
+        inputId="isDefault"
+        name="isDefault">
+      </p-checkbox>
+      <label for="isDefault" class="ml-2">Set as default shift template</label>
+    </div>
+
+    @if (isEditing()) {
+      <div class="form-group mb-3">
+        <label for="status" class="block mb-2">Status</label>
+        <p-dropdown
+          id="status"
+          [(ngModel)]="status"
+          name="status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full">
+        </p-dropdown>
+      </div>
+    }
+
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeModal()"
+        [outlined]="true"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="isEditing() ? 'Update Template' : 'Create Template'"
+        [icon]="loading() ? 'pi pi-spin pi-spinner' : ''"
+        (onClick)="onSubmit()"
+        [disabled]="loading()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+

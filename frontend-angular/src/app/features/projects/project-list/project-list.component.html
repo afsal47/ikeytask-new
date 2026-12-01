@@ -1,0 +1,184 @@
+<div class="page-container h-full flex flex-column">
+  <div
+    class="page-header flex justify-content-between align-items-center px-3 py-2 bg-white border-bottom-1 surface-border">
+    <div class="flex align-items-center gap-2">
+      <!-- Owner-only, matching the production bundle (chunk-Z2PXNUHM.js): ngIf workspaceStateService.activeWorkspaceIsOwner() -->
+      @if (workspaceStateService.activeWorkspaceIsOwner()) {
+      <p-button label="New Project" icon="pi pi-plus" (onClick)="openCreateModal()"
+        severity="primary" size="small">
+      </p-button>
+      }
+
+      <p-button icon="pi pi-filter" [text]="true" [rounded]="true" severity="secondary" pTooltip="Filter Projects"
+        tooltipPosition="bottom" size="small">
+      </p-button>
+    </div>
+
+    <div class="flex align-items-center gap-3">
+      <p-iconField iconPosition="left">
+        <p-inputIcon styleClass="pi pi-search text-sm" />
+        <input type="text" pInputText placeholder="Search projects..." class="p-inputtext-sm w-15rem" />
+      </p-iconField>
+
+      <div class="flex align-items-center gap-2 border-left-1 surface-border pl-3">
+        <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" size="small">
+        </p-button>
+
+        <div class="user-avatar-header cursor-pointer" [title]="getCurrentUserName()">
+          <div class="avatar-circle w-2rem h-2rem text-sm">{{ getUserInitials(getCurrentUserName()) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex-1 overflow-auto p-3 bg-gray-50">
+    @if (loading()) {
+    <div class="loading flex flex-column align-items-center justify-content-center h-full">
+      <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4"></p-progressSpinner>
+      <p class="mt-2 text-sm text-secondary-500">Loading projects...</p>
+    </div>
+    } @else {
+    @if (projects().length === 0) {
+    <div
+      class="empty-state flex flex-column align-items-center justify-content-center h-15rem bg-white border-round-lg shadow-sm p-4 text-center">
+      <div class="bg-primary-50 border-circle p-3 mb-3">
+        <i class="pi pi-folder-open text-primary-500 text-3xl"></i>
+      </div>
+      <h3 class="text-lg font-semibold text-primary-900 mb-1">No projects found</h3>
+      <!-- The projects.create checks below are left as they were: the bundle's empty state has no create text or button
+           (gap report C18), and projects.create is not in the store once the layout has loaded, so they stay hidden. -->
+      @if (activeWorkspaceId()) {
+      <p class="text-sm text-secondary-500 mb-3 max-w-20rem">
+        There are no projects in this workspace.
+        <ng-container *hasPermission="'projects.create'"> Create one to get started.</ng-container>
+      </p>
+      } @else {
+      <p class="text-sm text-secondary-500 mb-3 max-w-20rem">
+        Select a workspace
+        <ng-container *hasPermission="'projects.create'"> or create your first project.</ng-container>
+      </p>
+      }
+      <p-button *hasPermission="'projects.create'" label="Create Project" icon="pi pi-plus" (onClick)="openCreateModal()" severity="primary" size="small">
+      </p-button>
+    </div>
+    } @else {
+    <div class="projects-section">
+      <div class="section-header flex align-items-center justify-content-between mb-2">
+        <div class="flex align-items-center gap-2">
+          <h3 class="text-base font-semibold text-primary-900 m-0">Active Projects</h3>
+          <p-tag [value]="projects().length.toString()" severity="secondary" styleClass="text-xs py-0 px-2"></p-tag>
+        </div>
+      </div>
+
+      <div class="card border-1 surface-border border-round-lg overflow-hidden shadow-sm bg-white">
+        <p-table [value]="projects()" [paginator]="true" [rows]="15" [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}-{last} of {totalRecords}" styleClass="p-datatable-sm p-datatable-gridlines"
+          [rowHover]="true">
+          <!-- Columns as in the production bundle (chunk-Z2PXNUHM.js): Project Name (description below), Status, Team,
+               Actions ("Open project"). This screen keeps PrimeNG's p-table, which it already used. -->
+          <ng-template pTemplate="header">
+            <tr class="text-sm">
+              <th style="width: 40%" class="py-2 bg-gray-50 text-secondary-700 font-medium">Project Name</th>
+              <th style="width: 15%" class="py-2 bg-gray-50 text-secondary-700 font-medium">Status</th>
+              <th style="width: 30%" class="py-2 bg-gray-50 text-secondary-700 font-medium">Team</th>
+              <th style="width: 15%" class="py-2 bg-gray-50 text-secondary-700 font-medium">Actions</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-project>
+            <tr (click)="navigateToProject(project.id)"
+              class="project-row cursor-pointer hover:surface-50 transition-colors transition-duration-150 text-sm">
+              <td class="py-2">
+                <strong>{{ project.projectName }}</strong>
+                @if (project.description) {
+                <br />
+                <small class="text-muted">{{ project.description }}</small>
+                }
+              </td>
+              <td class="py-2">
+                <p-tag [value]="project.status || 'New'" [severity]="getStatusSeverity(project.status)"
+                  styleClass="text-xs py-0 px-2">
+                </p-tag>
+              </td>
+              <td class="py-2">
+                @if (project.members && project.members.length > 0) {
+                <div class="flex -space-x-2 overflow-hidden">
+                  @for (member of project.members.slice(0, 3); track member.id) {
+                  <!-- Bundle: `member.user && member.user.userName || ''`, so a member without user doesn't break the row -->
+                  <div
+                    class="w-1.5rem h-1.5rem border-circle border-1 border-white bg-indigo-100 flex align-items-center justify-content-center text-xs font-medium text-indigo-700"
+                    [title]="(member.user && member.user.userName) || ''">
+                    {{ getUserInitials((member.user && member.user.userName) || '') }}
+                  </div>
+                  }
+                  @if (project.members.length > 3) {
+                  <div
+                    class="w-1.5rem h-1.5rem border-circle border-1 border-white bg-gray-100 flex align-items-center justify-content-center text-xs font-medium text-gray-600">
+                    +{{ project.members.length - 3 }}
+                  </div>
+                  }
+                </div>
+                } @else {
+                <span class="text-muted">No members</span>
+                }
+              </td>
+              <td class="py-2" (click)="$event.stopPropagation()">
+                <p-button icon="pi pi-arrow-right" [text]="true" severity="secondary" size="small"
+                  pTooltip="Open project" (onClick)="navigateToProject(project.id)">
+                </p-button>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+    }
+    }
+  </div>
+</div>
+
+<!-- Create Project Modal -->
+<p-dialog [(visible)]="showCreateModal" [modal]="true" [style]="{width: '450px'}" [draggable]="false"
+  [resizable]="false" header="Create New Project" (onHide)="closeCreateModal()" styleClass="p-dialog-sm">
+
+  <div class="flex flex-column gap-3 pt-2">
+    <div class="flex flex-column gap-1">
+      <label for="projectName" class="text-sm font-medium text-900">Project Name <span
+          class="text-red-500">*</span></label>
+      <input pInputText id="projectName" [(ngModel)]="newProject.projectName" placeholder="Enter project name"
+        class="w-full p-inputtext-sm" />
+    </div>
+
+    <div class="flex flex-column gap-1">
+      <label for="description" class="text-sm font-medium text-900">Description</label>
+      <textarea pInputTextarea id="description" [(ngModel)]="newProject.description" rows="3"
+        placeholder="Enter project description" class="w-full text-sm" style="resize: none"></textarea>
+    </div>
+
+    <div class="grid formgrid">
+      <div class="col-6">
+        <div class="flex flex-column gap-1">
+          <label for="startDate" class="text-sm font-medium text-900">Start Date <span
+              class="text-red-500">*</span></label>
+          <p-calendar id="startDate" [(ngModel)]="newProject.startDate" [showIcon]="true" appendTo="body"
+            styleClass="w-full p-inputtext-sm" inputStyleClass="w-full p-inputtext-sm"></p-calendar>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="flex flex-column gap-1">
+          <label for="status" class="text-sm font-medium text-900">Status</label>
+          <p-dropdown id="status" [options]="statusOptions" [(ngModel)]="newProject.status" appendTo="body"
+            styleClass="w-full p-inputtext-sm"></p-dropdown>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-end gap-2">
+      <p-button label="Cancel" icon="pi pi-times" (onClick)="closeCreateModal()" [text]="true" severity="secondary"
+        size="small"></p-button>
+      <p-button label="Create Project" icon="pi pi-check" (onClick)="createProject()"
+        [disabled]="!newProject.projectName" size="small"></p-button>
+    </div>
+  </ng-template>
+</p-dialog>

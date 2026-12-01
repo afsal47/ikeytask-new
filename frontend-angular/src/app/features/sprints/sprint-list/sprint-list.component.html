@@ -1,0 +1,256 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Sprint Management</h1>
+      <p class="text-muted">Plan and manage your agile sprints</p>
+    </div>
+    <p-button 
+      label="Create Sprint"
+      icon="pi pi-plus"
+      (onClick)="openAddModal()"
+      severity="primary">
+    </p-button>
+  </div>
+
+  <!-- Filter -->
+  <div class="card mb-2">
+    <div class="filter-section">
+      <label for="projectFilter" class="mr-2">Filter by Project:</label>
+      <p-dropdown
+        id="projectFilter"
+        [(ngModel)]="selectedProjectId"
+        [options]="projectOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Projects"
+        (onChange)="onProjectFilterChange()"
+        styleClass="w-full"
+        [style]="{'max-width': '300px'}">
+      </p-dropdown>
+    </div>
+  </div>
+
+  @if (error() && !showModal()) {
+    <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3"></p-message>
+  }
+
+  @if (loading() && sprints().length === 0) {
+    <div class="loading">
+      <p-progressSpinner></p-progressSpinner>
+    </div>
+  } @else {
+    @if (sprints().length === 0) {
+      <div class="card text-center">
+        <h3>No sprints yet</h3>
+        <p class="text-muted">Create your first sprint to start planning</p>
+        <p-button 
+          label="Create Sprint"
+          icon="pi pi-plus"
+          (onClick)="openAddModal()"
+          severity="primary"
+          styleClass="mt-2">
+        </p-button>
+      </div>
+    } @else {
+      <div class="sprints-grid">
+        @for (sprint of sprints(); track sprint.id) {
+          <div class="sprint-card">
+            <div class="sprint-header">
+              <div>
+                <h3>{{ sprint.sprintName }}</h3>
+                <p-tag 
+                  [value]="sprint.status"
+                  [severity]="getStatusSeverity(sprint.status)">
+                </p-tag>
+              </div>
+              <div class="sprint-actions">
+                <p-button 
+                  label="Edit"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (onClick)="openEditModal(sprint)"
+                  styleClass="mr-2">
+                </p-button>
+                <p-button 
+                  label="Delete"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  (onClick)="deleteSprint(sprint)">
+                </p-button>
+              </div>
+            </div>
+
+            @if (sprint.sprintDescription) {
+              <p class="sprint-description">{{ sprint.sprintDescription }}</p>
+            }
+
+            <div class="sprint-info">
+              @if (sprint.project) {
+                <div class="info-item">
+                  <span class="info-label">Project:</span>
+                  <span class="info-value">{{ sprint.project.projectName }}</span>
+                </div>
+              }
+              
+              <div class="info-item">
+                <span class="info-label">Duration:</span>
+                <span class="info-value">{{ getSprintDuration(sprint.startDate, sprint.endDate) }} days</span>
+              </div>
+
+              <div class="info-item">
+                <span class="info-label">Start Date:</span>
+                <span class="info-value">{{ sprint.startDate | date:'mediumDate' }}</span>
+              </div>
+
+              <div class="info-item">
+                <span class="info-label">End Date:</span>
+                <span class="info-value">{{ sprint.endDate | date:'mediumDate' }}</span>
+              </div>
+
+              @if (sprint.status === 'Active') {
+                <div class="info-item">
+                  <span class="info-label">Days Remaining:</span>
+                  <span class="info-value" [class.text-danger]="getDaysRemaining(sprint.endDate) < 3">
+                    {{ getDaysRemaining(sprint.endDate) }} days
+                  </span>
+                </div>
+              }
+
+              @if (sprint.sprintTasks && sprint.sprintTasks.length > 0) {
+                <div class="info-item">
+                  <span class="info-label">Tasks:</span>
+                  <span class="info-value">{{ sprint.sprintTasks.length }} tasks</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- Modal -->
+<p-dialog 
+  [header]="isEditing() ? 'Edit Sprint' : 'Create New Sprint'"
+  [(visible)]="showModal"
+  [modal]="true"
+  [style]="{width: '500px'}"
+  (onHide)="closeModal()">
+  @if (error()) {
+    <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3"></p-message>
+  }
+
+  <form (ngSubmit)="onSubmit(); $event.preventDefault()">
+    <div class="form-group mb-3">
+      <label for="projectId" class="block mb-2">Project *</label>
+      <p-dropdown
+        id="projectId"
+        [(ngModel)]="projectId"
+        name="projectId"
+        [options]="filteredProjectOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select a project"
+        [disabled]="isEditing()"
+        required
+        styleClass="w-full">
+      </p-dropdown>
+      @if (isEditing()) {
+        <small class="text-muted text-sm mt-1 block">Project cannot be changed after creation</small>
+      }
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="sprintName" class="block mb-2">Sprint Name *</label>
+      <input
+        pInputText
+        id="sprintName"
+        [(ngModel)]="sprintName"
+        name="sprintName"
+        placeholder="e.g., Sprint 1, Q1 2024 Sprint"
+        required
+        class="w-full"
+      />
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="sprintDescription" class="block mb-2">Description</label>
+      <textarea
+        pInputTextarea
+        id="sprintDescription"
+        [(ngModel)]="sprintDescription"
+        name="sprintDescription"
+        placeholder="Brief description of sprint goals"
+        rows="3"
+        class="w-full">
+      </textarea>
+    </div>
+
+    <div class="grid mb-3">
+      <div class="col-6">
+        <label for="startDate" class="block mb-2">Start Date *</label>
+        <p-calendar
+          id="startDate"
+          [(ngModel)]="startDate"
+          name="startDate"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+          required
+          styleClass="w-full"
+          inputStyleClass="w-full">
+        </p-calendar>
+      </div>
+
+      <div class="col-6">
+        <label for="endDate" class="block mb-2">End Date *</label>
+        <p-calendar
+          id="endDate"
+          [(ngModel)]="endDate"
+          name="endDate"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+          required
+          styleClass="w-full"
+          inputStyleClass="w-full">
+        </p-calendar>
+      </div>
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="status" class="block mb-2">Status</label>
+      <p-dropdown
+        id="status"
+        [(ngModel)]="status"
+        name="status"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeModal()"
+        [outlined]="true"
+        [disabled]="loading()"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="isEditing() ? 'Update Sprint' : 'Create Sprint'"
+        [icon]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+        (onClick)="onSubmit()"
+        [disabled]="loading()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+

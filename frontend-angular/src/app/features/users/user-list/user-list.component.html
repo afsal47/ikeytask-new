@@ -1,0 +1,266 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="page-container h-full flex flex-column">
+  <div
+    class="page-header flex justify-content-between align-items-center px-3 py-2 bg-white border-bottom-1 surface-border">
+    <div>
+      <h1 class="text-xl font-semibold text-900 m-0">User Management</h1>
+      <p class="text-sm text-500 m-0 mt-1">Manage users in your organization</p>
+    </div>
+    <div class="flex gap-2">
+      <p-button *hasPermission="'workspaces.edit'" label="Invite to Workspace" icon="pi pi-envelope" (onClick)="openInvitationModal()"
+        severity="secondary" size="small" [outlined]="true">
+      </p-button>
+      <p-button *hasPermission="'users.create'" label="Add User" icon="pi pi-user-plus" (onClick)="openAddModal()"
+        severity="primary" size="small">
+      </p-button>
+    </div>
+  </div>
+
+  <div class="flex-1 overflow-auto">
+    @if (error() && !showModal() && !showInvitationModal()) {
+    <div class="error-message-container">
+      <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3 w-full"></p-message>
+    </div>
+    }
+
+    <!-- Pending Invitations Section -->
+    <div class="invitations-section">
+      <div class="flex justify-content-between align-items-center mb-2">
+        <h3 class="invitations-title">Pending Workspace Invitations</h3>
+        <p-button [label]="showInvitationList() ? 'Hide' : 'Show' + ' (' + invitations().length + ')'" 
+          (onClick)="toggleInvitationList()" [text]="true" size="small" styleClass="text-gray-400">
+        </p-button>
+      </div>
+      
+      @if (showInvitationList() && invitations().length > 0) {
+      <div class="invitations-list-container">
+        <div class="flex flex-column gap-2">
+          @for (invitation of invitations(); track invitation.id) {
+          <div class="invitation-item">
+            <div class="flex align-items-center gap-3">
+              <span class="invitation-email">{{ invitation.email }}</span>
+              <p-tag [value]="invitation.status" [severity]="getInvitationStatusSeverity(invitation.status)" styleClass="text-xs"></p-tag>
+            </div>
+            @if (invitation.status === 'Pending') {
+            <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" size="small"
+              (onClick)="cancelInvitation(invitation.id)" pTooltip="Cancel Invitation" tooltipPosition="top">
+            </p-button>
+            }
+          </div>
+          }
+        </div>
+      </div>
+      } @else if (showInvitationList() && invitations().length === 0) {
+      <div class="invitations-list-container">
+        <p class="text-gray-400 text-center m-0">No pending invitations</p>
+      </div>
+      }
+    </div>
+
+    @if (loading() && users().length === 0) {
+    <div class="loading flex flex-column align-items-center justify-content-center h-full">
+      <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4"></p-progressSpinner>
+      <p class="mt-2 text-sm text-gray-400">Loading users...</p>
+    </div>
+    } @else {
+    <div class="members-table-container">
+      <table class="members-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role in workspace</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+          <tr>
+            <td>
+              <div class="member-name-cell">
+                <div class="member-avatar">
+                  {{ getUserInitials(user.userName) }}
+                </div>
+                <span class="member-name">{{ user.userName }}</span>
+                @if (user.isOwner) {
+                <i class="pi pi-crown owner-icon" pTooltip="Workspace Owner" tooltipPosition="top"></i>
+                }
+              </div>
+            </td>
+            <td class="member-email">{{ user.email }}</td>
+            <td>
+              <span class="role-badge">{{ getWorkspaceRoleName(user) }}</span>
+            </td>
+            <td>
+              <div class="status-cell">
+                <span class="status-dot status-active"></span>
+                <span class="status-text">{{ user.status }}</span>
+              </div>
+            </td>
+            <td>
+              @if (!user.isOwner) {
+              <p-button *hasPermission="'users.edit'" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" size="small"
+                (onClick)="openRoleEditModal(user)" pTooltip="Edit Role" tooltipPosition="top">
+              </p-button>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      @if (users().length === 0) {
+      <div class="empty-state">
+        <i class="pi pi-users"></i>
+        <p>No members found</p>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>
+
+<!-- Modal -->
+<p-dialog [header]="isEditing() ? 'Edit User' : 'Add New User'" [(visible)]="showModal" [modal]="true"
+  [style]="{width: '450px'}" [draggable]="false" [resizable]="false" (onHide)="closeModal()" styleClass="p-dialog-sm">
+
+  @if (error()) {
+  <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3 w-full"></p-message>
+  }
+
+  <form (ngSubmit)="onSubmit(); $event.preventDefault()" class="flex flex-column gap-3 pt-2">
+    <div class="flex flex-column gap-1">
+      <label for="userName" class="text-sm font-medium text-900">Full Name <span class="text-red-500">*</span></label>
+      <input pInputText id="userName" [(ngModel)]="userName" name="userName" placeholder="Enter full name" required
+        class="w-full p-inputtext-sm" />
+    </div>
+
+    <div class="flex flex-column gap-1">
+      <label for="email" class="text-sm font-medium text-900">Email <span class="text-red-500">*</span></label>
+      <input pInputText type="email" id="email" [(ngModel)]="email" name="email" placeholder="Enter email address"
+        required class="w-full p-inputtext-sm" />
+    </div>
+
+    <div class="flex flex-column gap-1">
+      <label for="roleId" class="text-sm font-medium text-900">Role <span class="text-red-500">*</span></label>
+      <p-dropdown id="roleId" [(ngModel)]="roleId" name="roleId" [options]="roleOptions" optionLabel="label"
+        optionValue="value" placeholder="Select a role" [disabled]="roles().length === 0" required
+        styleClass="w-full p-inputtext-sm" appendTo="body">
+      </p-dropdown>
+      @if (roles().length === 0) {
+      <small class="text-orange-500">
+        No roles available. Please create roles first.
+      </small>
+      }
+    </div>
+
+    @if (isEditing()) {
+    <div class="flex flex-column gap-1">
+      <label for="status" class="text-sm font-medium text-900">Status</label>
+      <p-dropdown id="status" [(ngModel)]="status" name="status" [options]="statusOptions" optionLabel="label"
+        optionValue="value" styleClass="w-full p-inputtext-sm" appendTo="body">
+      </p-dropdown>
+    </div>
+    }
+
+    <div class="flex flex-column gap-1">
+      <label for="password" class="text-sm font-medium text-900">
+        Password {{ isEditing() ? '(leave blank to keep current)' : '*' }}
+      </label>
+      <p-password id="password" [(ngModel)]="password" name="password" placeholder="Enter password (min 6 characters)"
+        [required]="!isEditing()" [feedback]="false" [toggleMask]="true" styleClass="w-full p-inputtext-sm"
+        inputStyleClass="w-full p-inputtext-sm">
+      </p-password>
+    </div>
+
+    <div class="flex flex-column gap-1">
+      <label for="confirmPassword" class="text-sm font-medium text-900">
+        Confirm Password {{ isEditing() ? '(if changing)' : '*' }}
+      </label>
+      <p-password id="confirmPassword" [(ngModel)]="confirmPassword" name="confirmPassword"
+        placeholder="Re-enter password" [required]="!isEditing()" [feedback]="false" [toggleMask]="true"
+        styleClass="w-full p-inputtext-sm" inputStyleClass="w-full p-inputtext-sm">
+      </p-password>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-2">
+      <p-button label="Cancel" (onClick)="closeModal()" [text]="true" severity="secondary" size="small">
+      </p-button>
+      <p-button [label]="isEditing() ? 'Update User' : 'Create User'" [icon]="loading() ? 'pi pi-spin pi-spinner' : ''"
+        (onClick)="onSubmit()" [disabled]="loading()" severity="primary" size="small">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Workspace Invitation Modal -->
+<p-dialog header="Invite to Workspace" [(visible)]="showInvitationModal" [modal]="true"
+  [style]="{width: '450px'}" [draggable]="false" [resizable]="false" (onHide)="closeInvitationModal()" styleClass="p-dialog-sm">
+
+  @if (error()) {
+  <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3 w-full"></p-message>
+  }
+
+  <form (ngSubmit)="sendWorkspaceInvitation(); $event.preventDefault()" class="flex flex-column gap-3 pt-2">
+    <div class="flex flex-column gap-1">
+      <label for="invitationEmail" class="text-sm font-medium text-900">Email Address <span class="text-red-500">*</span></label>
+      <input pInputText type="email" id="invitationEmail" [(ngModel)]="invitationEmail" name="invitationEmail" 
+        placeholder="user@example.com" required class="w-full p-inputtext-sm" />
+      <small class="text-500">The user will receive an email invitation to join the workspace. You can assign roles when adding them to projects.</small>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-2">
+      <p-button label="Cancel" (onClick)="closeInvitationModal()" [text]="true" severity="secondary" size="small">
+      </p-button>
+      <p-button label="Send Invitation" [icon]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"
+        (onClick)="sendWorkspaceInvitation()" [disabled]="loading()" severity="primary" size="small">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Role Edit Modal -->
+<p-dialog header="Change Workspace Role" [(visible)]="showRoleEditModal" [modal]="true"
+  [style]="{width: '450px'}" [draggable]="false" [resizable]="false" (onHide)="closeRoleEditModal()" styleClass="p-dialog-sm">
+
+  @if (error()) {
+  <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3 w-full"></p-message>
+  }
+
+  @if (currentUserForRoleEdit()) {
+  <div class="flex flex-column gap-3 pt-2">
+    <div class="flex flex-column gap-1">
+      <label class="text-sm font-medium text-900">User</label>
+      <div class="flex align-items-center gap-2">
+        <span class="text-900 font-medium">{{ currentUserForRoleEdit()?.userName }}</span>
+        <span class="text-500 text-sm">({{ currentUserForRoleEdit()?.email }})</span>
+      </div>
+    </div>
+
+    <div class="flex flex-column gap-1">
+      <label for="selectedWorkspaceRoleId" class="text-sm font-medium text-900">Workspace Role <span class="text-red-500">*</span></label>
+      <p-dropdown id="selectedWorkspaceRoleId" [(ngModel)]="selectedWorkspaceRoleId" name="selectedWorkspaceRoleId" 
+        [options]="roleOptions" optionLabel="label" optionValue="value" 
+        placeholder="Select a role" [disabled]="roles().length === 0" required
+        styleClass="w-full p-inputtext-sm" appendTo="body">
+      </p-dropdown>
+      @if (roles().length === 0) {
+      <small class="text-orange-500">
+        No roles available. Please create roles first.
+      </small>
+      }
+      <small class="text-500">Select a workspace-level role for this member. This role determines their permissions within the workspace.</small>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-2">
+      <p-button label="Cancel" (onClick)="closeRoleEditModal()" [text]="true" severity="secondary" size="small">
+      </p-button>
+      <p-button label="Update Role" [icon]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+        (onClick)="updateWorkspaceRole()" [disabled]="loading() || !selectedWorkspaceRoleId" severity="primary" size="small">
+      </p-button>
+    </div>
+  </div>
+  }
+</p-dialog>

@@ -1,0 +1,88 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Create Account</h1>
+      <p class="text-muted">Sign up to get started</p>
+    </div>
+
+    @if (error()) {
+      <p-message severity="error" [text]="error()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+
+    @if (success()) {
+      <p-message severity="success" [text]="success()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="email" class="block mb-2">Email</label>
+        <input
+          pInputText
+          type="email"
+          id="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="Enter your email"
+          required
+          class="w-full"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="firstName" class="block mb-2">First name</label>
+        <input
+          pInputText
+          id="firstName"
+          [(ngModel)]="firstName"
+          name="firstName"
+          placeholder="First name"
+          required
+          class="w-full"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="lastName" class="block mb-2">Last name</label>
+        <input
+          pInputText
+          id="lastName"
+          [(ngModel)]="lastName"
+          name="lastName"
+          placeholder="Last name"
+          required
+          class="w-full"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password" class="block mb-2">Password</label>
+        <p-password
+          [(ngModel)]="password"
+          name="password"
+          placeholder="Enter a strong password"
+          [feedback]="false"
+          [toggleMask]="true"
+          required
+          styleClass="w-full"
+          inputStyleClass="w-full">
+        </p-password>
+      </div>
+
+      <p-button
+        type="submit"
+        label="{{ loading() ? 'Creating account...' : 'Create Account' }}"
+        [disabled]="loading()"
+        [loading]="loading()"
+        styleClass="w-full"
+        severity="primary">
+      </p-button>
+    </form>
+
+    <div class="auth-footer">
+      <p>
+        Already have an account?
+        <a routerLink="/auth/login">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>

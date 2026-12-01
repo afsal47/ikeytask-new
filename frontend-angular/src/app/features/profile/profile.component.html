@@ -1,0 +1,153 @@
+<div class="profile-page">
+  <nz-card nzTitle="Profile" [nzExtra]="headerExtra">
+    <p class="profile-subtitle">Your account information</p>
+
+    @if (error()) {
+      <nz-alert class="profile-alert" nzType="error" nzShowIcon [nzMessage]="error()"></nz-alert>
+    }
+
+    @if (loading()) {
+      <div class="profile-loading">
+        <nz-skeleton [nzActive]="true" [nzAvatar]="{ shape: 'circle', size: 'large' }" [nzParagraph]="{ rows: 5 }"></nz-skeleton>
+      </div>
+    } @else {
+      @if (profile(); as p) {
+        <div class="profile-content">
+          <div class="profile-avatar-wrap">
+            @if (editing()) {
+              <div class="avatar-and-actions">
+                <div class="avatar-with-remove">
+                  @if (editProfilePicture()) {
+                    <nz-avatar nzShape="circle" [nzSize]="96" [nzSrc]="editProfilePicture() ?? undefined"></nz-avatar>
+                    <button nz-button nzType="text" nzDanger nzSize="small" nz-tooltip nzTooltipTitle="Remove photo"
+                      class="avatar-remove-btn" (click)="removePicture()">
+                      <span nz-icon nzType="close" nzTheme="outline"></span>
+                    </button>
+                  } @else {
+                    <nz-avatar nzShape="circle" [nzSize]="96" [nzText]="editDisplayInitials()"></nz-avatar>
+                  }
+                </div>
+                <div class="avatar-actions">
+                  <input #fileInput type="file" accept="image/*" hidden (change)="onFileInputChange($event)" />
+                  <button nz-button nzSize="small" (click)="fileInput.click()">
+                    <span nz-icon nzType="upload" nzTheme="outline"></span>
+                    Change photo
+                  </button>
+                </div>
+              </div>
+            } @else {
+              @if (p.profilePicture) {
+                <nz-avatar nzShape="circle" [nzSize]="96" [nzSrc]="p.profilePicture"></nz-avatar>
+              } @else {
+                <nz-avatar nzShape="circle" [nzSize]="96" [nzText]="displayName().substring(0, 2).toUpperCase() || '?'"></nz-avatar>
+              }
+            }
+          </div>
+
+          @if (editing()) {
+            <form nz-form class="profile-details-form" [nzLayout]="'horizontal'" [nzLabelAlign]="'left'" (ngSubmit)="saveProfile()">
+              <nz-form-item>
+                <nz-form-label [nzRequired]="true">First name</nz-form-label>
+                <nz-form-control>
+                  <input nz-input name="editFirstName" placeholder="First name" required [(ngModel)]="editFirstName" />
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label [nzRequired]="true">Last name</nz-form-label>
+                <nz-form-control>
+                  <input nz-input name="editLastName" placeholder="Last name" required [(ngModel)]="editLastName" />
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Username</nz-form-label>
+                <nz-form-control>
+                  <input nz-input name="editUserName" placeholder="Optional; first + last used if empty" [(ngModel)]="editUserName" />
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Email</nz-form-label>
+                <nz-form-control>
+                  <span class="profile-readonly">{{ p.email }}</span>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Email verified</nz-form-label>
+                <nz-form-control>
+                  <nz-tag [nzColor]="p.emailVerified ? 'success' : 'warning'">{{ p.emailVerified ? 'Yes' : 'No' }}</nz-tag>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Status</nz-form-label>
+                <nz-form-control>
+                  <nz-tag nzColor="blue">{{ p.status }}</nz-tag>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Member since</nz-form-label>
+                <nz-form-control>
+                  <span class="profile-readonly">{{ formattedDate(p.createdDate) }}</span>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-control>
+                  <nz-space>
+                    <button *nzSpaceItem nz-button type="button" [disabled]="submitLoading()" (click)="cancelEdit()">Cancel</button>
+                    <button *nzSpaceItem nz-button nzType="primary" type="submit" [nzLoading]="submitLoading()" [disabled]="submitLoading()">Save</button>
+                  </nz-space>
+                </nz-form-control>
+              </nz-form-item>
+            </form>
+          } @else {
+            <div class="profile-details">
+              <nz-form-item>
+                <nz-form-label>Name</nz-form-label>
+                <nz-form-control>
+                  <span class="profile-value">{{ displayName() || '\u2014' }}</span>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Username</nz-form-label>
+                <nz-form-control>
+                  <span class="profile-value">{{ p.userName || '\u2014' }}</span>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Email</nz-form-label>
+                <nz-form-control>
+                  <span class="profile-value">{{ p.email }}</span>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Email verified</nz-form-label>
+                <nz-form-control>
+                  <nz-tag [nzColor]="p.emailVerified ? 'success' : 'warning'">{{ p.emailVerified ? 'Yes' : 'No' }}</nz-tag>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Status</nz-form-label>
+                <nz-form-control>
+                  <nz-tag nzColor="blue">{{ p.status }}</nz-tag>
+                </nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Member since</nz-form-label>
+                <nz-form-control>
+                  <span class="profile-value">{{ formattedDate(p.createdDate) }}</span>
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+          }
+        </div>
+      }
+    }
+  </nz-card>
+</div>
+
+<ng-template #headerExtra>
+  @if (!loading() && profile() && !editing()) {
+    <button nz-button nzType="primary" (click)="startEdit()">
+      <span nz-icon nzType="edit" nzTheme="outline"></span>
+      Edit profile
+    </button>
+  }
+</ng-template>

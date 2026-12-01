@@ -1,0 +1,546 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="page-container">
+  <div class="page-header">
+    <h1>Workspaces</h1>
+    <div class="spacer"></div>
+    <p-button 
+      label="Refresh"
+      icon="pi pi-refresh"
+      (onClick)="loadWorkspaces()"
+      [text]="true"
+      severity="secondary">
+    </p-button>
+    <p-button 
+      label="Create Workspace"
+      icon="pi pi-plus"
+      (onClick)="openCreateModal()"
+      severity="primary">
+    </p-button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">
+      <p-progressSpinner></p-progressSpinner>
+      <p>Loading workspaces...</p>
+    </div>
+  } @else if (error()) {
+    <p-message severity="error" [text]="error() ?? undefined" [closable]="true" styleClass="mb-3"></p-message>
+    <p-button label="Try Again" icon="pi pi-refresh" (onClick)="loadWorkspaces()" severity="secondary"></p-button>
+  } @else if (workspaces().length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-building" style="font-size: 4rem; color: #9ca3af;"></i>
+      <h3>No workspaces found</h3>
+      <p>There are no workspaces available for your tenant.</p>
+    </div>
+  } @else {
+    <div class="workspaces-grid">
+      @for (workspace of workspaces(); track workspace.id) {
+        <div 
+          class="workspace-card"
+          [class.active]="isActiveWorkspace(workspace.id)"
+          (click)="onWorkspaceClick(workspace.id)"
+        >
+          <div class="workspace-header">
+            <div class="workspace-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+            <div class="workspace-info">
+              <h3 class="workspace-name">{{ workspace.workspaceName }}</h3>
+              <span class="workspace-code">{{ workspace.workspaceCode }}</span>
+            </div>
+            <p-tag 
+              [value]="workspace.status"
+              [severity]="getStatusSeverity(workspace.status)">
+            </p-tag>
+          </div>
+
+          @if (workspace.description) {
+            <p class="workspace-description">{{ workspace.description }}</p>
+          }
+
+          <div class="workspace-footer">
+            <div class="workspace-meta">
+              <div class="meta-item">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Created: {{ formatDate(workspace.createdDate) }}</span>
+              </div>
+            </div>
+            <div class="workspace-actions">
+              <div class="action-buttons-group">
+                <p-button 
+                  label="Details"
+                  icon="pi pi-info-circle"
+                  (onClick)="openDetailsModal(workspace); $event.stopPropagation()"
+                  [outlined]="true"
+                  severity="secondary"
+                  size="small">
+                </p-button>
+                <p-button 
+                  label="Invitations"
+                  icon="pi pi-user-plus"
+                  (onClick)="openInvitationsModal(workspace); $event.stopPropagation()"
+                  [outlined]="true"
+                  severity="secondary"
+                  size="small">
+                </p-button>
+                @if (!isWorkspaceOwner(workspace)) {
+                  <p-button 
+                    label="Leave"
+                    icon="pi pi-sign-out"
+                    (onClick)="leaveWorkspace(workspace.id); $event.stopPropagation()"
+                    [outlined]="true"
+                    severity="warn"
+                    size="small">
+                  </p-button>
+                }
+                @if (isWorkspaceOwner(workspace)) {
+              <p-button 
+                    label="Dismiss"
+                    icon="pi pi-trash"
+                    (onClick)="dismissWorkspace(workspace.id); $event.stopPropagation()"
+                [outlined]="true"
+                    severity="danger"
+                    size="small">
+              </p-button>
+                }
+              </div>
+              <div class="action-buttons">
+                <p-button 
+                  icon="pi pi-pencil"
+                  (onClick)="openEditModal(workspace); $event.stopPropagation()"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  styleClass="mr-2"
+                  pTooltip="Edit Workspace"
+                  tooltipPosition="top">
+                </p-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</div>
+
+<!-- Create Workspace Modal -->
+<p-dialog 
+  header="Create New Workspace"
+  [(visible)]="showCreateModal"
+  [modal]="true"
+  [style]="{width: '500px'}"
+  (onHide)="closeCreateModal()">
+  <form (ngSubmit)="createWorkspace(); $event.preventDefault()">
+    <div class="form-group mb-3">
+      <label for="workspaceName" class="block mb-2">Workspace Name *</label>
+      <input
+        pInputText
+        id="workspaceName"
+        [(ngModel)]="newWorkspace.workspaceName"
+        name="workspaceName"
+        placeholder="Enter workspace name"
+        required
+        class="w-full"
+      />
+    </div>
+
+
+    <div class="form-group mb-3">
+      <label for="description" class="block mb-2">Description</label>
+      <textarea
+        pInputTextarea
+        id="description"
+        [(ngModel)]="newWorkspace.description"
+        name="description"
+        placeholder="Enter workspace description"
+        rows="4"
+        class="w-full">
+      </textarea>
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="status" class="block mb-2">Status</label>
+      <p-dropdown
+        id="status"
+        [(ngModel)]="newWorkspace.status"
+        name="status"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeCreateModal()"
+        [outlined]="true"
+        [disabled]="saving()"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="saving() ? 'Saving...' : 'Create Workspace'"
+        [icon]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+        (onClick)="createWorkspace()"
+        [disabled]="saving()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Workspace Details Modal -->
+<p-dialog 
+  header="Workspace Details"
+  [(visible)]="showDetailsModal"
+  [modal]="true"
+  [style]="{width: '600px'}"
+  (onHide)="closeDetailsModal()">
+  @if (workspaceDetails()) {
+    <div class="workspace-details">
+      <div class="detail-section mb-4">
+        <h3>{{ workspaceDetails().workspaceName }}</h3>
+        <p class="text-muted">{{ workspaceDetails().workspaceCode }}</p>
+        @if (workspaceDetails().description) {
+          <p>{{ workspaceDetails().description }}</p>
+        }
+      </div>
+      <div class="detail-stats mb-4">
+        <div class="stat-item">
+          <span class="stat-label">Members:</span>
+          <span class="stat-value">{{ workspaceDetails().memberCount || 0 }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Projects:</span>
+          <span class="stat-value">{{ workspaceDetails().projectCount || 0 }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Plan:</span>
+          <span class="stat-value">{{ workspaceDetails().subscriptionTier || 'Free' }}</span>
+        </div>
+      </div>
+      @if (workspaceDetails().userWorkspaces && workspaceDetails().userWorkspaces.length > 0) {
+        <div class="detail-section">
+          <h4>Members</h4>
+          <div class="members-list">
+            @for (member of workspaceDetails().userWorkspaces; track member.id) {
+              <div class="member-item">
+                <div class="member-info">
+                  <span class="member-name">{{ member.user?.firstName }} {{ member.user?.lastName }}</span>
+                  <span class="member-email">{{ member.user?.email }}</span>
+                </div>
+                <p-tag [value]="member.role?.name || 'No Role'"></p-tag>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</p-dialog>
+
+<!-- Invitations Modal -->
+<p-dialog 
+  header="Workspace Invitations"
+  [(visible)]="showInvitationsModal"
+  [modal]="true"
+  [style]="{width: '600px'}"
+  (onHide)="closeInvitationsModal()">
+  <div class="invitations-container">
+    <div class="invitations-header mb-3">
+      <p-button 
+        label="Send Invitation"
+        icon="pi pi-user-plus"
+        (onClick)="openInviteModal(selectedWorkspace()!)"
+        severity="primary"
+        size="small">
+      </p-button>
+    </div>
+    @if (loadingInvitations()) {
+      <p-progressSpinner></p-progressSpinner>
+    } @else if (invitations().length === 0) {
+      <p class="text-center text-muted">No invitations found</p>
+    } @else {
+      <div class="invitations-list">
+        @for (invitation of invitations(); track invitation.id) {
+          <div class="invitation-item">
+            <div class="invitation-info">
+              <span class="invitation-email">{{ invitation.email }}</span>
+              <span class="invitation-role">{{ invitation.role?.name || 'Default Role' }}</span>
+              <span class="invitation-status">
+                <p-tag [value]="invitation.status" [severity]="invitation.status === 'Pending' ? 'warning' : invitation.status === 'Accepted' ? 'success' : 'secondary'"></p-tag>
+              </span>
+            </div>
+            @if (invitation.status === 'Pending') {
+              <p-button 
+                icon="pi pi-times"
+                (onClick)="cancelInvitation(invitation.id)"
+                [text]="true"
+                [rounded]="true"
+                severity="danger"
+                size="small">
+              </p-button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</p-dialog>
+
+<!-- Send Invitation Modal -->
+<p-dialog 
+  header="Send Invitation"
+  [(visible)]="showInviteModal"
+  [modal]="true"
+  [style]="{width: '400px'}"
+  (onHide)="closeInviteModal()">
+  <form (ngSubmit)="sendInvitation(); $event.preventDefault()">
+    <div class="form-group mb-3">
+      <label for="inviteEmail" class="block mb-2">Email Address *</label>
+      <input
+        pInputText
+        type="email"
+        id="inviteEmail"
+        [(ngModel)]="inviteEmail"
+        name="inviteEmail"
+        placeholder="Enter email address"
+        required
+        class="w-full"
+      />
+      <small class="text-muted text-xs mt-1 block">Invitation will expire in 1 day</small>
+    </div>
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeInviteModal()"
+        [outlined]="true"
+        [disabled]="saving()"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="saving() ? 'Sending...' : 'Send Invitation'"
+        [icon]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"
+        (onClick)="sendInvitation()"
+        [disabled]="saving()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Edit Workspace Modal -->
+<p-dialog 
+  header="Edit Workspace"
+  [(visible)]="showEditModal"
+  [modal]="true"
+  [style]="{width: '500px'}"
+  (onHide)="closeEditModal()">
+  <form (ngSubmit)="updateWorkspace(); $event.preventDefault()">
+    <div class="form-group mb-3">
+      <label for="editWorkspaceName" class="block mb-2">Workspace Name *</label>
+      <input
+        pInputText
+        id="editWorkspaceName"
+        [(ngModel)]="editingWorkspace.workspaceName"
+        name="editWorkspaceName"
+        placeholder="Enter workspace name"
+        required
+        class="w-full"
+      />
+    </div>
+
+
+    <div class="form-group mb-3">
+      <label for="editDescription" class="block mb-2">Description</label>
+      <textarea
+        pInputTextarea
+        id="editDescription"
+        [(ngModel)]="editingWorkspace.description"
+        name="editDescription"
+        placeholder="Enter workspace description"
+        rows="4"
+        class="w-full">
+      </textarea>
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="editStatus" class="block mb-2">Status</label>
+      <p-dropdown
+        id="editStatus"
+        [(ngModel)]="editingWorkspace.status"
+        name="editStatus"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeEditModal()"
+        [outlined]="true"
+        [disabled]="saving()"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="saving() ? 'Saving...' : 'Update Workspace'"
+        [icon]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+        (onClick)="updateWorkspace()"
+        [disabled]="saving()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Workspace Details Modal -->
+<p-dialog 
+  header="Workspace Details"
+  [(visible)]="showDetailsModal"
+  [modal]="true"
+  [style]="{width: '600px'}"
+  (onHide)="closeDetailsModal()">
+  @if (workspaceDetails()) {
+    <div class="workspace-details">
+      <div class="detail-section mb-4">
+        <h3>{{ workspaceDetails().workspaceName }}</h3>
+        <p class="text-muted">{{ workspaceDetails().workspaceCode }}</p>
+        @if (workspaceDetails().description) {
+          <p>{{ workspaceDetails().description }}</p>
+        }
+      </div>
+      <div class="detail-stats mb-4">
+        <div class="stat-item">
+          <span class="stat-label">Members:</span>
+          <span class="stat-value">{{ workspaceDetails().memberCount || 0 }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Projects:</span>
+          <span class="stat-value">{{ workspaceDetails().projectCount || 0 }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Plan:</span>
+          <span class="stat-value">{{ workspaceDetails().subscriptionTier || 'Free' }}</span>
+        </div>
+      </div>
+      @if (workspaceDetails().userWorkspaces && workspaceDetails().userWorkspaces.length > 0) {
+        <div class="detail-section">
+          <h4>Members</h4>
+          <div class="members-list">
+            @for (member of workspaceDetails().userWorkspaces; track member.id) {
+              <div class="member-item">
+                <div class="member-info">
+                  <span class="member-name">{{ member.user?.firstName }} {{ member.user?.lastName }}</span>
+                  <span class="member-email">{{ member.user?.email }}</span>
+                </div>
+                <p-tag [value]="member.role?.name || 'No Role'"></p-tag>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</p-dialog>
+
+<!-- Invitations Modal -->
+<p-dialog 
+  header="Workspace Invitations"
+  [(visible)]="showInvitationsModal"
+  [modal]="true"
+  [style]="{width: '600px'}"
+  (onHide)="closeInvitationsModal()">
+  <div class="invitations-container">
+    <div class="invitations-header mb-3">
+      <p-button 
+        label="Send Invitation"
+        icon="pi pi-user-plus"
+        (onClick)="openInviteModal(selectedWorkspace()!)"
+        severity="primary"
+        size="small">
+      </p-button>
+    </div>
+    @if (loadingInvitations()) {
+      <p-progressSpinner></p-progressSpinner>
+    } @else if (invitations().length === 0) {
+      <p class="text-center text-muted">No invitations found</p>
+    } @else {
+      <div class="invitations-list">
+        @for (invitation of invitations(); track invitation.id) {
+          <div class="invitation-item">
+            <div class="invitation-info">
+              <span class="invitation-email">{{ invitation.email }}</span>
+              <span class="invitation-role">{{ invitation.role?.name || 'Default Role' }}</span>
+              <span class="invitation-status">
+                <p-tag [value]="invitation.status" [severity]="invitation.status === 'Pending' ? 'warning' : invitation.status === 'Accepted' ? 'success' : 'secondary'"></p-tag>
+              </span>
+            </div>
+            @if (invitation.status === 'Pending') {
+              <p-button 
+                icon="pi pi-times"
+                (onClick)="cancelInvitation(invitation.id)"
+                [text]="true"
+                [rounded]="true"
+                severity="danger"
+                size="small">
+              </p-button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</p-dialog>
+
+<!-- Send Invitation Modal -->
+<p-dialog 
+  header="Send Invitation"
+  [(visible)]="showInviteModal"
+  [modal]="true"
+  [style]="{width: '400px'}"
+  (onHide)="closeInviteModal()">
+  <form (ngSubmit)="sendInvitation(); $event.preventDefault()">
+    <div class="form-group mb-3">
+      <label for="inviteEmail" class="block mb-2">Email Address *</label>
+      <input
+        pInputText
+        type="email"
+        id="inviteEmail"
+        [(ngModel)]="inviteEmail"
+        name="inviteEmail"
+        placeholder="Enter email address"
+        required
+        class="w-full"
+      />
+      <small class="text-muted text-xs mt-1 block">Invitation will expire in 1 day</small>
+    </div>
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeInviteModal()"
+        [outlined]="true"
+        [disabled]="saving()"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="saving() ? 'Sending...' : 'Send Invitation'"
+        [icon]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"
+        (onClick)="sendInvitation()"
+        [disabled]="saving()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>

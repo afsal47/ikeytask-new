@@ -1,0 +1,255 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Shift Management</h1>
+      <p class="text-muted">Manage shift templates and user assignments</p>
+    </div>
+    <div class="flex gap-2">
+      <p-button 
+        label="Templates"
+        icon="pi pi-cog"
+        [outlined]="true"
+        routerLink="/shifts/templates"
+        styleClass="mr-2">
+      </p-button>
+      <!-- Owner-only, matching the production bundle (chunk-3O3ECTR5.js): shown only when activeWorkspaceIsOwner() -->
+      @if (workspaceStateService.activeWorkspaceIsOwner()) {
+        <p-button 
+          label="Assign Shift"
+          icon="pi pi-plus"
+          (onClick)="openAddModal()"
+          severity="primary">
+        </p-button>
+      }
+    </div>
+  </div>
+
+  @if (error() && !showModal()) {
+    <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3"></p-message>
+  }
+
+  <!-- No workspace filter: the production bundle (chunk-3O3ECTR5.js) always uses the active workspace -->
+
+  @if (loading() && userShifts().length === 0) {
+    <div class="loading">
+      <p-progressSpinner></p-progressSpinner>
+    </div>
+  } @else {
+    <div class="card">
+      <p-table 
+        [value]="userShifts()" 
+        [paginator]="true"
+        [rows]="10"
+        [showCurrentPageReport]="true"
+        currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+        [rowsPerPageOptions]="[10, 25, 50]"
+        styleClass="p-datatable-sm">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>User</th>
+            <th>Shift</th>
+            <th>Time</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-userShift>
+          <tr>
+            <td>
+              <strong>{{ userShift.user?.userName || getUserName(userShift.userId) }}</strong>
+              @if (userShift.user?.email) {
+                <br>
+                <small class="text-muted">{{ userShift.user.email }}</small>
+              } @else {
+                @if (getUserName(userShift.userId) !== `User ${userShift.userId}`) {
+                  <br>
+                  <small class="text-muted">ID: {{ userShift.userId }}</small>
+                }
+              }
+            </td>
+            <td>
+              <strong>{{ getShiftName(userShift.shiftTemplateId) }}</strong>
+              @if (userShift.shiftTemplate?.description) {
+                <br>
+                <small class="text-muted">{{ userShift.shiftTemplate.description }}</small>
+              }
+            </td>
+            <td>
+              <span>{{ getEffectiveTime(userShift) }}</span>
+              @if (userShift.overrideStartTime || userShift.overrideEndTime) {
+                <br>
+                <small class="text-muted">(Override)</small>
+              }
+            </td>
+            <td>{{ formatDate(userShift.startDate) }}</td>
+            <td>{{ formatDate(userShift.endDate || '') }}</td>
+            <td>
+              <p-tag 
+                [value]="userShift.status"
+                [severity]="getStatusSeverity(userShift.status)">
+              </p-tag>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <p-button 
+                  label="Edit"
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  severity="secondary"
+                  (onClick)="openEditModal(userShift)"
+                  styleClass="mr-2">
+                </p-button>
+                <p-button 
+                  label="Remove"
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  (onClick)="deleteUserShift(userShift)">
+                </p-button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7" class="text-center p-4">
+              <div class="empty-state">
+                <p class="text-muted mb-2">No shift assignments found.</p>
+                <p class="text-muted text-sm">Assign a shift to get started!</p>
+                @if (!selectedWorkspaceId) {
+                  <p class="text-warning text-sm mt-2">Please select a workspace first.</p>
+                }
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+</div>
+
+<!-- Assign Shift Modal -->
+<p-dialog 
+  [header]="isEditing() ? 'Edit Shift Assignment' : 'Assign Shift to User'"
+  [(visible)]="showModal"
+  [modal]="true"
+  [style]="{width: '600px'}"
+  (onHide)="closeModal()">
+  @if (error()) {
+    <p-message severity="error" [text]="error()" [closable]="true" styleClass="mb-3"></p-message>
+  }
+
+  <form (ngSubmit)="onSubmit(); $event.preventDefault()">
+    <div class="form-group mb-3">
+      <label for="userId" class="block mb-2">User *</label>
+      <p-dropdown
+        id="userId"
+        [(ngModel)]="selectedUserId"
+        name="userId"
+        [options]="userOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select user"
+        [disabled]="isEditing()"
+        required
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="shiftTemplateId" class="block mb-2">Shift Template *</label>
+      <p-dropdown
+        id="shiftTemplateId"
+        [(ngModel)]="selectedShiftTemplateId"
+        name="shiftTemplateId"
+        [options]="shiftTemplateOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select shift template"
+        required
+        styleClass="w-full">
+      </p-dropdown>
+    </div>
+
+    <div class="grid grid-nogutter gap-3 mb-3">
+      <div class="col-6">
+        <label for="startDate" class="block mb-2">Start Date *</label>
+        <p-calendar
+          id="startDate"
+          [(ngModel)]="startDate"
+          name="startDate"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+          [showTime]="false"
+          required
+          styleClass="w-full">
+        </p-calendar>
+      </div>
+      <div class="col-6">
+        <label for="endDate" class="block mb-2">End Date (Optional)</label>
+        <p-calendar
+          id="endDate"
+          [(ngModel)]="endDate"
+          name="endDate"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+          [showTime]="false"
+          styleClass="w-full">
+        </p-calendar>
+        <small class="text-muted">Leave empty for ongoing assignment</small>
+      </div>
+    </div>
+
+    <div class="form-group mb-3">
+      <label class="block mb-2">Override Times (Optional)</label>
+      <p class="text-muted text-sm mb-2">Override the shift template times for this specific user</p>
+      <div class="grid grid-nogutter gap-3">
+        <div class="col-6">
+          <label for="overrideStartTime" class="block mb-2">Override Start Time</label>
+          <input
+            type="time"
+            id="overrideStartTime"
+            [(ngModel)]="overrideStartTime"
+            name="overrideStartTime"
+            class="w-full"
+            placeholder="HH:mm"
+          />
+        </div>
+        <div class="col-6">
+          <label for="overrideEndTime" class="block mb-2">Override End Time</label>
+          <input
+            type="time"
+            id="overrideEndTime"
+            [(ngModel)]="overrideEndTime"
+            name="overrideEndTime"
+            class="w-full"
+            placeholder="HH:mm"
+          />
+        </div>
+      </div>
+      <small class="text-muted">Leave empty to use shift template times</small>
+    </div>
+
+    <div class="flex justify-content-end gap-2 mt-4">
+      <p-button 
+        label="Cancel"
+        (onClick)="closeModal()"
+        [outlined]="true"
+        severity="secondary">
+      </p-button>
+      <p-button 
+        [label]="isEditing() ? 'Update Assignment' : 'Assign Shift'"
+        [icon]="loading() ? 'pi pi-spin pi-spinner' : ''"
+        (onClick)="onSubmit()"
+        [disabled]="loading()"
+        severity="primary">
+      </p-button>
+    </div>
+  </form>
+</p-dialog>
+

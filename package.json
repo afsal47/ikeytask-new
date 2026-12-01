@@ -1,0 +1,27 @@
+{
+  "name": "ikey-task-management",
+  "version": "1.0.0",
+  "description": "Multi-tenant Task Management System",
+  "scripts": {
+    "install:all": "cd backend-prisma && npm install && cd ../frontend-angular && npm install",
+    "backend:dev": "cd backend-prisma && npm run start:dev",
+    "frontend:dev": "cd frontend-angular && npm start",
+    "backend:build": "cd backend-prisma && npm run build",
+    "frontend:build": "cd frontend-angular && npm run build",
+    "prisma:studio": "cd backend-prisma && npm run prisma:studio",
+    "prisma:migrate": "cd backend-prisma && npm run prisma:migrate",
+    "prisma:generate": "cd backend-prisma && npm run prisma:generate"
+  },
+  "keywords": [
+    "task-management",
+    "nestjs",
+    "angular",
+    "prisma",
+    "multi-tenant"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "quill": "^2.0.3"
+  }
+}

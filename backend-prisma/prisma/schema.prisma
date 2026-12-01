@@ -1,0 +1,770 @@
+// Prisma Schema - Workspace-Centric Task Management System
+// Tenant model REMOVED - Pure workspace-based architecture
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// PHASE 1: WORKSPACE SETUP (TENANT REMOVED)
+// ============================================
+
+model Workspace {
+  id               Int      @id @default(autoincrement())
+  ownerId          Int?     // Workspace owner (user who created it)
+  workspaceCode    String   @unique // Globally unique (like a username/handle)
+  workspaceName    String   // Display name (can have duplicates across users)
+  description      String?
+  status           String   @default("Active") // Active, Inactive, Suspended
+  subscriptionTier String   @default("Free") // Free (Individual), Paid (Organization)
+  maxProjects      Int?     // NULL = unlimited (paid), number = limit (individual)
+  maxStorageMB     Int?     // NULL = unlimited (paid), number = limit in MB (individual)
+  currentStorageMB Int      @default(0) // Current storage usage in MB
+  settings         String? // JSON string for workspace settings (theme, notifications, etc.)
+  createdDate      DateTime @default(now())
+  updatedDate      DateTime @updatedAt
+
+  // Relations
+  owner                User?              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  users                User[]             // Deprecated: users via workspace ownership
+  projectInvitations   ProjectInvitation[] // Project invitations
+  projects             Project[]
+  projectMembers       ProjectMember[]
+  projectRoles         ProjectRole[]      // Project roles (workspace-scoped or global)
+  tasks                Task[]
+  taskBlockers         TaskBlocker[]
+  taskComments         TaskComment[]
+  taskReviews          TaskReview[]
+  sprints              Sprint[]
+  sprintTasks          SprintTask[]
+  timeLogs             TimeLog[]
+  taskHistory          TaskHistory[]
+  workstationTaskTypes WorkstationTaskType[]
+  workstationEventTypes WorkstationEventType[]
+  projectTaskTypes     ProjectTaskType[]
+  projectEventTypes    ProjectEventType[]
+  taskAttachments      TaskAttachment[]
+  projectTodos         ProjectTodo[]
+  shiftTemplates      ShiftTemplate[]
+  userShifts          UserShift[]
+  shiftExceptions     ShiftException[]
+  auditLogs            AuditLog[]
+
+  @@map("workspaces")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int?     // Default/primary workspace (deprecated - workspace membership is now derived from ownership + ProjectMember, not a dedicated join table)
+  firstName   String?  // User's first name
+  lastName    String?  // User's last name
+  userName    String?  // Username (nullable - can be set during profile setup)
+  email       String   @unique // Email unique globally
+  password    String?  // Nullable for Google OAuth users
+  googleId    String?  @unique // Google OAuth ID
+  profilePicture String? // Profile picture URL
+  emailVerified Boolean @default(false) // Email verification status
+  twoFactorEnabled Boolean @default(false) // 2FA enabled status
+  oldRole     String?  // Old role field (deprecated, kept for migration)
+  status      String   @default("PendingVerification") // PendingVerification, Active, Inactive
+  createdDate DateTime @default(now())
+
+  // Relations
+  preferences    UserPreference? // User preferences (timezone, formats, etc.)
+  otpVerifications EmailOTP[]   // OTP verification records
+  workspace      Workspace?     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ownedWorkspaces Workspace[] @relation("WorkspaceOwner") // Workspaces owned by this user
+  createdProjects      Project[]          @relation("ProjectCreator")
+  projectMembers       ProjectMember[]
+  assignedTodos        ProjectTodo[]      @relation("TodoAssignee")
+  createdTodos         ProjectTodo[]      @relation("TodoCreator")
+  assignedTasks        Task[]             @relation("TaskAssignee")
+  createdTasks         Task[]             @relation("TaskCreator")
+  reviewingTasks       Task[]             @relation("TaskReviewer")
+  taskComments         TaskComment[]
+  taskReviews          TaskReview[]
+  timeLogs             TimeLog[]
+  taskHistoryChanges   TaskHistory[]
+  taskAttachments      TaskAttachment[]
+  shiftTemplatesCreated ShiftTemplate[] @relation("ShiftTemplateCreator")
+  userShifts           UserShift[]
+  shiftExceptions      ShiftException[]
+  shiftsAssignedBy     UserShift[]      @relation("ShiftAssigner")
+  exceptionsCreated    ShiftException[] @relation("ExceptionCreator")
+  sentProjectInvitations ProjectInvitation[] @relation("ProjectInviter")
+  auditLogs            AuditLog[]
+
+  @@map("users")
+}
+
+// ============================================
+// PERMISSION MANAGEMENT (Project-level only)
+// ============================================
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique // e.g., "projects.create", "tasks.delete"
+  name        String   // e.g., "Create Projects"
+  description String?
+  category    String   // e.g., "Projects", "Tasks", "Users", "Roles"
+  createdDate DateTime @default(now())
+
+  // Relations
+  projectRolePermissions ProjectRolePermission[]
+
+  @@map("permissions")
+}
+
+model Project {
+  id          Int       @id @default(autoincrement())
+  workspaceId Int       // Project belongs to a workspace
+  projectName String
+  description String?
+  startDate   DateTime
+  endDate     DateTime?
+  status      String    @default("Active") // Active, Completed, Archived
+  createdDate DateTime  @default(now())
+  createdBy   Int
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator           User               @relation("ProjectCreator", fields: [createdBy], references: [id])
+  members           ProjectMember[]
+  invitations      ProjectInvitation[] // Project invitations
+  todos             ProjectTodo[]
+  tasks             Task[]
+  sprints           Sprint[]
+  projectTaskTypes  ProjectTaskType[]  @relation("ProjectTaskTypes")
+  projectEventTypes ProjectEventType[] @relation("ProjectEventTypes")
+  projectRoles      ProjectRole[]      // Roles scoped to this project only
+
+  @@map("projects")
+}
+
+// Project-specific roles (Team Lead, Developer, Designer, QA, etc.)
+// Roles are scoped to a single project: a role created in project A only exists in project A.
+model ProjectRole {
+  id          Int      @id @default(autoincrement())
+  projectId   Int?     // Role belongs to this project only; null = legacy workspace role (migrate to per-project)
+  workspaceId Int?     // NULL = global role (default), ID = workspace-specific
+  name        String   // e.g., "Team Lead", "Developer", "Designer", "QA"
+  description String?
+  status      String   @default("Active") // Active, Inactive
+  displayOrder Int     @default(0) // For ordering in UI
+  createdDate DateTime @default(now())
+  updatedDate DateTime @updatedAt
+
+  // Relations
+  project     Project?   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workspace Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   ProjectMember[]
+  projectInvitations ProjectInvitation[] // Project invitations with this role
+  projectRolePermissions ProjectRolePermission[] // Permissions assigned to this project role
+
+  @@unique([projectId, name])   // Unique name per project
+  @@unique([workspaceId, name]) // Unique within workspace (or globally if workspaceId is NULL)
+  @@map("project_roles")
+}
+
+// Junction table for project roles and permissions
+model ProjectRolePermission {
+  id           Int      @id @default(autoincrement())
+  projectRoleId Int
+  permissionId Int
+  createdDate  DateTime @default(now())
+
+  // Relations
+  projectRole ProjectRole @relation(fields: [projectRoleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([projectRoleId, permissionId]) // One permission per project role
+  @@map("project_role_permissions")
+}
+
+// Unified table for project members
+model ProjectMember {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int
+  projectId    Int
+  userId       Int
+  projectRoleId Int     // Reference to ProjectRole
+  assignedDate DateTime @default(now())
+  status       String   @default("Active") // Active, Inactive
+
+  // Relations
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectRole ProjectRole @relation(fields: [projectRoleId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, userId]) // One user can have only one role per project
+  @@map("project_members")
+}
+
+// Project Todos - Planning/Backlog items
+model ProjectTodo {
+  id               Int       @id @default(autoincrement())
+  workspaceId      Int
+  projectId        Int
+  title            String
+  description      String?
+  priority         String?   // High, Medium, Low
+  status           String   @default("Pending") // Pending, In Progress, Completed, Converted
+  assignedTo       Int?     // User ID (optional)
+  convertedToTaskId Int?    // Task ID if converted (nullable)
+  order            Int       @default(0) // For manual sorting
+  createdBy        Int
+  createdDate       DateTime  @default(now())
+  updatedDate       DateTime  @updatedAt
+
+  // Relations
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedUser     User?     @relation("TodoAssignee", fields: [assignedTo], references: [id], onDelete: SetNull)
+  creator          User      @relation("TodoCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  convertedToTask  Task?     @relation("TodoToTask", fields: [convertedToTaskId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([status])
+  @@map("project_todos")
+}
+
+// ============================================
+// TASK MANAGEMENT
+// ============================================
+
+model Task {
+  id              Int       @id @default(autoincrement())
+  workspaceId     Int
+  projectId       Int
+  taskCode        String    @unique // Auto-generated unique code like T-001, T-002
+  taskTitle       String
+  taskDescription String?
+  taskType        String // Feature, Bug, Improvement, Refactor
+  priority        String // High, Medium, Low
+  status          String    @default("Scheduled") // Scheduled, In Progress, Done (use TaskStatus in code)
+  assignedTo      Int
+  assignedBy      Int
+  dueDate         DateTime?
+  startDate       DateTime?
+  createdDate     DateTime  @default(now())
+  completedDate   DateTime?
+
+  // Review fields
+  reviewStatus    String?   @default("Pending") // Pending, In Review, Approved, Rejected, Changes Requested
+  reviewerId      Int?
+  reviewStartDate DateTime?
+  reviewEndDate   DateTime?
+  reviewNotes     String?
+
+  // Additional tracking
+  estimatedHours  Float?
+  actualHours     Float?
+  progressPercent Int?   @default(0)
+  timeGrade       String? // Excellent, Good, Fair, Poor, No Estimate
+
+  // Recurring task fields
+  isRecurring      Boolean?  @default(false)
+  recurrenceType   String? // after-completion, time-based, daily, workday, weekly, monthly, yearly, custom
+  recurrenceConfig String? // JSON string with custom recurrence configuration
+  nextOccurrence   DateTime?
+  parentTaskId     Int? // Reference to the original recurring task
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee    User             @relation("TaskAssignee", fields: [assignedTo], references: [id])
+  creator     User             @relation("TaskCreator", fields: [assignedBy], references: [id])
+  reviewer    User?            @relation("TaskReviewer", fields: [reviewerId], references: [id])
+  blockedBy   TaskBlocker[]    @relation("BlockedTask")
+  blocking    TaskBlocker[]    @relation("BlockingTask")
+  comments    TaskComment[]
+  sprintTasks SprintTask[]
+  timeLogs    TimeLog[]
+  history     TaskHistory[]
+  reviews     TaskReview[]
+  subtasks    Subtask[]
+  attachments TaskAttachment[]
+  convertedFromTodos ProjectTodo[] @relation("TodoToTask")
+
+  @@map("tasks")
+}
+
+model Subtask {
+  id           Int      @id @default(autoincrement())
+  taskId       Int
+  name         String
+  isCompleted  Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdDate  DateTime @default(now())
+
+  // Relations
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("subtasks")
+}
+
+model TaskAttachment {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int
+  taskId       Int
+  fileName     String
+  originalName String
+  filePath     String
+  fileSize     Int // in bytes
+  mimeType     String
+  uploadedBy   Int
+  uploadedDate DateTime @default(now())
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader  User      @relation(fields: [uploadedBy], references: [id])
+
+  @@map("task_attachments")
+}
+
+model TaskBlocker {
+  id                  Int       @id @default(autoincrement())
+  workspaceId         Int
+  blockedTaskId       Int
+  blockingTaskId      Int
+  reason              String
+  blockerCreatedDate  DateTime  @default(now())
+  blockerResolvedDate DateTime?
+  status              String    @default("Active") // Active, Resolved
+
+  // Relations
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  blockedTask  Task      @relation("BlockedTask", fields: [blockedTaskId], references: [id], onDelete: Cascade)
+  blockingTask Task      @relation("BlockingTask", fields: [blockingTaskId], references: [id], onDelete: Cascade)
+
+  @@map("task_blockers")
+}
+
+model TaskComment {
+  id          Int       @id @default(autoincrement())
+  workspaceId Int
+  taskId      Int
+  userId      Int
+  commentText String
+  createdDate DateTime  @default(now())
+  updatedDate DateTime?
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("task_comments")
+}
+
+model TaskReview {
+  id            Int       @id @default(autoincrement())
+  workspaceId   Int
+  taskId        Int
+  reviewerId    Int
+  reviewStatus  String // Approved, Rejected, Changes Requested
+  reviewNotes   String?
+  codeQuality   Int? // 1-5 rating
+  functionality Int? // 1-5 rating
+  standards     Int? // 1-5 rating
+  documentation Int? // 1-5 rating
+  createdDate   DateTime  @default(now())
+  updatedDate   DateTime?
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  reviewer  User      @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@map("task_reviews")
+}
+
+// ============================================
+// SPRINTS & MILESTONES
+// ============================================
+
+model Sprint {
+  id                Int      @id @default(autoincrement())
+  workspaceId       Int
+  projectId         Int
+  sprintName        String
+  sprintDescription String?
+  startDate         DateTime
+  endDate           DateTime
+  status            String   @default("Planning") // Planning, Active, Completed
+  createdDate       DateTime @default(now())
+
+  // Relations
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sprintTasks SprintTask[]
+
+  @@map("sprints")
+}
+
+model SprintTask {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int
+  sprintId     Int
+  taskId       Int
+  storyPoints  Int?
+  assignedDate DateTime @default(now())
+  status       String   @default("Active") // Active, Removed
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sprint    Sprint    @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("sprint_tasks")
+}
+
+// ============================================
+// TIME TRACKING & REPORTS
+// ============================================
+
+model TimeLog {
+  id              Int       @id @default(autoincrement())
+  workspaceId     Int
+  taskId          Int
+  userId          Int
+  description     String?
+  
+  startTime       DateTime  // When timer started
+  endTime         DateTime? // When timer stopped (null if running)
+  durationSeconds Int?      // Calculated: (endTime - startTime) in seconds (null if running)
+  isRunning       Boolean   @default(false)
+  
+  createdDate     DateTime  @default(now())
+  updatedDate     DateTime  @updatedAt
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRunning]) // For finding user's running timer
+  @@map("time_logs")
+}
+
+// ============================================
+// SHIFT MANAGEMENT
+// ============================================
+
+model ShiftTemplate {
+  id              Int      @id @default(autoincrement())
+  workspaceId     Int?     // NULL = global template, ID = workspace-specific
+  shiftName       String   // e.g., "Morning Shift", "Night Shift"
+  shiftCode       String   // e.g., "MORNING", "NIGHT", "FLEXIBLE"
+  description     String?
+  
+  // Shift timing (24-hour format, HH:mm)
+  startTime       String   // e.g., "09:00"
+  endTime         String   // e.g., "17:00"
+  
+  // Working days (comma-separated: "1,2,3,4,5" = Mon-Fri, or JSON array)
+  // 0 = Sunday, 1 = Monday, 2 = Tuesday, ..., 6 = Saturday
+  workingDays     String   // e.g., "1,2,3,4,5" for Mon-Fri
+  
+  // Timezone support
+  timezone        String?  @default("UTC") // e.g., "America/New_York"
+  
+  // Break times (optional)
+  breakStartTime  String?  // e.g., "12:00"
+  breakEndTime    String?  // e.g., "13:00"
+  
+  // Status
+  status          String   @default("Active") // Active, Inactive
+  isDefault       Boolean  @default(false) // Default shift for new users
+  
+  // Metadata
+  createdDate     DateTime @default(now())
+  updatedDate     DateTime @updatedAt
+  createdBy       Int
+  
+  // Relations
+  workspace       Workspace?       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator         User             @relation("ShiftTemplateCreator", fields: [createdBy], references: [id])
+  userShifts      UserShift[]      // Users assigned to this shift template
+  
+  @@unique([workspaceId, shiftCode]) // Shift code unique within workspace
+  @@map("shift_templates")
+}
+
+model UserShift {
+  id              Int      @id @default(autoincrement())
+  workspaceId     Int
+  userId          Int
+  shiftTemplateId Int
+  
+  // Date range for this shift assignment
+  startDate       DateTime // When this shift assignment starts
+  endDate         DateTime? // NULL = ongoing, DATE = ends on this date
+  
+  // Override times (optional - if different from template)
+  overrideStartTime String? // Override template start time (HH:mm format)
+  overrideEndTime   String? // Override template end time (HH:mm format)
+  
+  // Status
+  status          String   @default("Active") // Active, Inactive, Suspended
+  
+  // Metadata
+  assignedBy      Int      // Who assigned this shift
+  createdDate     DateTime  @default(now())
+  updatedDate     DateTime  @updatedAt
+  
+  // Relations
+  workspace       Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shiftTemplate   ShiftTemplate @relation(fields: [shiftTemplateId], references: [id], onDelete: Cascade)
+  assigner        User         @relation("ShiftAssigner", fields: [assignedBy], references: [id])
+  
+  @@index([userId, status]) // For finding user's active shifts
+  @@index([workspaceId, userId, startDate]) // For date range queries
+  @@map("user_shifts")
+}
+
+model ShiftException {
+  id              Int      @id @default(autoincrement())
+  workspaceId     Int
+  userId          Int
+  
+  // Exception date and times
+  exceptionDate   DateTime // Date of the exception (date only, time ignored)
+  startTime       String?  // Override start time for this day (HH:mm format, NULL = closed/no timer)
+  endTime         String?  // Override end time for this day (HH:mm format, NULL = closed/no timer)
+  
+  // If both startTime and endTime are NULL, it means the day is closed (no timer allowed)
+  
+  // Reason
+  reason          String?  // e.g., "Holiday", "Special Project", "Personal"
+  notes           String?
+  
+  // Status
+  status          String   @default("Active") // Active, Cancelled
+  
+  // Metadata
+  createdBy       Int
+  createdDate     DateTime @default(now())
+  updatedDate     DateTime @updatedAt
+  
+  // Relations
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creator         User      @relation("ExceptionCreator", fields: [createdBy], references: [id])
+  
+  @@unique([userId, exceptionDate]) // One exception per user per day
+  @@index([workspaceId, exceptionDate]) // For finding exceptions by date
+  @@map("shift_exceptions")
+}
+
+model TaskHistory {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int
+  taskId       Int
+  fieldChanged String
+  oldValue     String?
+  newValue     String?
+  changedBy    Int
+  changedDate  DateTime @default(now())
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [changedBy], references: [id], onDelete: Cascade)
+
+  @@map("task_history")
+}
+
+// ============================================
+// TYPE MANAGEMENT (WORKSTATION & PROJECT)
+// ============================================
+
+model WorkstationTaskType {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int
+  name         String // Operational, Technical, Strategic, Hiring, Financial, etc.
+  colorCode    String // Hex color code
+  icon         String? // Optional icon identifier
+  isEnabled    Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdDate  DateTime @default(now())
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, name])
+  @@map("workstation_task_types")
+}
+
+model WorkstationEventType {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int
+  name         String // Meeting, Online call, etc.
+  colorCode    String // Hex color code
+  icon         String? // Optional icon identifier
+  isEnabled    Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdDate  DateTime @default(now())
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, name])
+  @@map("workstation_event_types")
+}
+
+model ProjectTaskType {
+  id                       Int      @id @default(autoincrement())
+  workspaceId              Int
+  projectId                Int
+  name                     String // Inherited or custom name
+  colorCode                String // Hex color code
+  icon                     String? // Optional icon identifier
+  isEnabled                Boolean  @default(true)
+  inheritedFromWorkstation Boolean  @default(true)
+  displayOrder             Int      @default(0)
+  createdDate              DateTime @default(now())
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation("ProjectTaskTypes", fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, projectId, name])
+  @@map("project_task_types")
+}
+
+model ProjectEventType {
+  id                       Int      @id @default(autoincrement())
+  workspaceId              Int
+  projectId                Int
+  name                     String // Inherited or custom name
+  colorCode                String // Hex color code
+  icon                     String? // Optional icon identifier
+  isEnabled                Boolean  @default(true)
+  inheritedFromWorkstation Boolean  @default(true)
+  displayOrder             Int      @default(0)
+  createdDate              DateTime @default(now())
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation("ProjectEventTypes", fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, projectId, name])
+  @@map("project_event_types")
+}
+
+// ============================================
+// PROJECT INVITATIONS
+// ============================================
+
+model ProjectInvitation {
+  id           Int      @id @default(autoincrement())
+  workspaceId  Int      // Workspace that owns the project
+  projectId    Int      // Project being invited to
+  email        String   // Email of the invited user
+  projectRoleId Int?    // Project role to assign when accepted (NULL = default project role)
+  token        String   @unique // Unique invitation token
+  status       String   @default("Pending") // Pending, Accepted, Expired, Cancelled
+  invitedBy    Int      // User who sent the invitation
+  expiresAt    DateTime // Invitation expires 1 day after creation
+  acceptedAt   DateTime?
+  createdDate  DateTime @default(now())
+  updatedDate  DateTime @updatedAt
+
+  // Relations
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  inviter     User      @relation("ProjectInviter", fields: [invitedBy], references: [id], onDelete: Cascade)
+  projectRole ProjectRole? @relation(fields: [projectRoleId], references: [id], onDelete: SetNull)
+
+  @@index([token])
+  @@index([email, status])
+  @@index([projectId, status])
+  @@index([workspaceId, status])
+  @@map("project_invitations")
+}
+
+// ============================================
+// AUDIT LOGS
+// ============================================
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int?
+  userId      Int      // User who performed the action
+  action      String   // e.g., "workspace.created", "workspace.member.joined", "workspace.member.left", "workspace.dismissed"
+  entityType  String   // e.g., "Workspace", "User", "Project"
+  entityId    Int?     // ID of the affected entity
+  details     String?  // JSON string with additional details
+  ipAddress   String?
+  userAgent   String?
+  createdDate DateTime @default(now())
+
+  // Relations
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([workspaceId])
+  @@index([action])
+  @@index([createdDate])
+  @@map("audit_logs")
+}
+
+// ============================================
+// EMAIL OTP VERIFICATION
+// ============================================
+
+model EmailOTP {
+  id          Int      @id @default(autoincrement())
+  userId      Int?     // NULL if user not created yet (pending registration)
+  email       String   // Email address
+  otpCode     String   // 4-digit OTP code
+  otpHash     String   // Hashed OTP for security
+  purpose     String   @default("email_verification") // email_verification, password_reset, etc.
+  expiresAt   DateTime // OTP expires after 10 minutes
+  verified    Boolean  @default(false) // Whether OTP has been verified
+  verifiedAt  DateTime?
+  attempts    Int      @default(0) // Number of verification attempts
+  maxAttempts Int     @default(3) // Maximum attempts allowed
+  registrationData String? // JSON string storing registration data (firstName, lastName, passwordHash) - only for pending registrations
+  createdDate DateTime @default(now())
+
+  // Relations
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose, verified])
+  @@index([otpCode, expiresAt])
+  @@map("email_otps")
+}
+
+// ============================================
+// USER PREFERENCES
+// ============================================
+
+model UserPreference {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique // One preference record per user
+  timezone    String   @default("UTC") // e.g., "America/New_York", "Asia/Kolkata"
+  timeFormat  String   @default("24h") // "12h" or "24h"
+  dateFormat  String   @default("YYYY-MM-DD") // "YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", etc.
+  language    String   @default("en") // Language code
+  theme       String   @default("light") // light, dark, auto
+  createdDate DateTime @default(now())
+  updatedDate DateTime @updatedAt
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+

@@ -1,0 +1,75 @@
+/**
+ * Script to retroactively mark all completed tasks with time grades
+ * Run this once to mark existing completed tasks
+ */
+
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function markCompletedTasks() {
+  console.log('🔄 Marking completed tasks with time grades...');
+
+  // Get all completed tasks that don't have a time grade yet
+  const completedTasks = await prisma.task.findMany({
+    where: {
+      status: 'Done',
+      OR: [
+        { timeGrade: null },
+        { timeGrade: '' },
+      ],
+    },
+  });
+
+  console.log(`Found ${completedTasks.length} completed tasks to mark`);
+
+  let marked = 0;
+  let skipped = 0;
+
+  for (const task of completedTasks) {
+    let timeGrade: string | null = null;
+
+    if (task.estimatedHours && task.actualHours) {
+      const efficiency = (task.estimatedHours / task.actualHours) * 100;
+
+      if (efficiency >= 90) {
+        timeGrade = 'Excellent';
+      } else if (efficiency >= 70) {
+        timeGrade = 'Good';
+      } else if (efficiency >= 50) {
+        timeGrade = 'Fair';
+      } else {
+        timeGrade = 'Poor';
+      }
+    } else {
+      timeGrade = 'No Estimate';
+    }
+
+    try {
+      await prisma.task.update({
+        where: { id: task.id },
+        data: { timeGrade },
+      });
+      marked++;
+    } catch (error) {
+      console.error(`Failed to mark task ${task.id}:`, error);
+      skipped++;
+    }
+  }
+
+  console.log(`✅ Marked ${marked} tasks`);
+  if (skipped > 0) {
+    console.log(`⚠️  Skipped ${skipped} tasks due to errors`);
+  }
+  console.log('✅ Done!');
+}
+
+markCompletedTasks()
+  .catch((error) => {
+    console.error('Error marking tasks:', error);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+

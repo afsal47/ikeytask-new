@@ -1,0 +1,475 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--background);
+}
+
+.sidebar {
+  width: 260px;
+  background: #0f172a;
+  /* Slate 900 */
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 100;
+  transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+
+  &.collapsed {
+    width: 80px;
+  }
+
+  // Custom scrollbar
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+}
+
+.sidebar-header {
+  padding: 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.workspace-display {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: -2px;
+  }
+
+  .workspace-avatar {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 600;
+    font-size: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .workspace-info {
+    flex: 1;
+    min-width: 0;
+
+    .workspace-name-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .workspace-name {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #60a5fa; // Blue-400
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .subscription-status {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.4);
+      display: block;
+    }
+  }
+
+  .chevron-icon {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.4);
+    margin-left: auto;
+  }
+}
+
+
+.sidebar-nav {
+  flex: 1;
+  padding: 0.5rem 0.5rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.nav-menu.ant-menu {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+
+  ::ng-deep {
+    .ant-menu-item {
+      height: 44px;
+      line-height: 44px;
+      margin: 4px 0;
+      border-radius: 8px;
+      padding: 0 12px !important;
+      transition: all 0.2s;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+      }
+
+      &.ant-menu-item-selected {
+        background: rgba(37, 99, 235, 0.1) !important;
+        color: #60a5fa !important;
+        font-weight: 600;
+
+        &::after {
+          display: none;
+        }
+
+        .anticon {
+          color: #60a5fa;
+        }
+      }
+
+      a {
+        color: inherit;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+      }
+
+      .nav-link-span {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .anticon {
+        font-size: 18px;
+        min-width: 18px;
+      }
+    }
+
+    .ant-menu-item-group-title {
+      color: rgba(255, 255, 255, 0.3);
+      padding: 16px 12px 8px;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .ant-menu-divider {
+      background: rgba(255, 255, 255, 0.05);
+      margin: 8px 12px;
+    }
+
+    // Collapsed state fixes
+    &.ant-menu-inline-collapsed {
+      width: 64px;
+
+      .ant-menu-item {
+        padding: 0 23px !important;
+
+        .anticon {
+          font-size: 18px;
+          line-height: 44px;
+        }
+      }
+    }
+  }
+}
+
+.group-title-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .group-icon {
+    font-size: 14px;
+  }
+}
+
+.sidebar-footer {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.2);
+  position: relative;
+
+  .user-profile-container {
+    position: relative;
+  }
+
+  .user-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #60a5fa;
+      outline-offset: -2px;
+    }
+  }
+
+  .user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.875rem;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .user-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .user-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-role {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: capitalize;
+  }
+
+  .chevron-icon {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.6);
+    margin-left: auto;
+    transition: transform 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    line-height: 1;
+    user-select: none;
+
+    &.rotated {
+      transform: rotate(180deg);
+    }
+  }
+
+  ::ng-deep .workspace-dropdown-menu,
+  ::ng-deep .profile-dropdown-menu {
+    min-width: 240px !important;
+    background: #0f172a !important; // Dark navy to match sidebar
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 12px !important;
+    padding: 0.5rem !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  // Target the ng-zorro dropdown overlay container
+  ::ng-deep .ant-dropdown {
+    .ant-dropdown-menu {
+      background: #0f172a !important;
+      border-radius: 12px !important;
+      padding: 0.5rem !important;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .ant-dropdown-menu-item,
+    li[nz-menu-item] {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem !important;
+      border-radius: 6px !important;
+      color: rgba(255, 255, 255, 0.8) !important;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      margin: 0.15rem 0;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: white !important;
+      }
+
+      &.dropdown-section-header {
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.7rem !important;
+        font-weight: 700 !important;
+        color: rgba(255, 255, 255, 0.4) !important;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        cursor: default;
+        background: transparent !important;
+
+        &:hover {
+          background: transparent !important;
+        }
+
+        span {
+          color: rgba(255, 255, 255, 0.4) !important;
+        }
+      }
+
+      &.workspace-item {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 0.75rem !important;
+
+        &.active {
+          background: rgba(37, 99, 235, 0.15) !important;
+          color: #60a5fa !important;
+
+          .workspace-avatar-small {
+            border-color: rgba(96, 165, 250, 0.3);
+            background: rgba(96, 165, 250, 0.1);
+            color: #60a5fa;
+          }
+        }
+
+        .workspace-avatar-small {
+          width: 24px;
+          height: 24px;
+          min-width: 24px;
+          background: rgba(255, 255, 255, 0.08);
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: rgba(255, 255, 255, 0.7);
+          font-weight: 600;
+          font-size: 0.7rem;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          order: -1; // Ensure avatar is always first
+        }
+
+        span:not(.active-indicator):not([nz-icon]) {
+          flex: 1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .active-indicator {
+          margin-left: auto;
+          font-size: 0.85rem;
+          color: #60a5fa;
+          flex-shrink: 0;
+        }
+      }
+
+      &.settings-item {
+        color: rgba(255, 255, 255, 0.7) !important;
+
+        &:hover {
+          color: #60a5fa !important;
+          background: rgba(96, 165, 250, 0.08) !important;
+        }
+      }
+
+      &.logout-item {
+        color: #f87171 !important;
+
+        &:hover {
+          background: rgba(248, 113, 113, 0.1) !important;
+        }
+      }
+    }
+
+    .ant-dropdown-menu-item-divider,
+    li[nz-menu-divider] {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.06) !important;
+      margin: 0.4rem 0.5rem !important;
+    }
+  }
+}
+
+.main-content {
+  flex: 1;
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background-color: var(--background);
+  transition: margin-left 0.3s cubic-bezier(0.2, 0, 0, 1);
+
+  &.collapsed {
+    margin-left: 80px;
+  }
+}
+
+.content {
+  flex: 1;
+  padding: 0;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 0;
+    transform: translateX(-100%);
+
+    &.open {
+      width: 260px;
+      transform: translateX(0);
+    }
+  }
+
+  .main-content {
+    margin-left: 0;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

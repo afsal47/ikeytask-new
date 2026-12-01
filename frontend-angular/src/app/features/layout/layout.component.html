@@ -1,0 +1,204 @@
+<div class="layout" [class.collapsed]="isCollapsed()">
+  <aside class="sidebar" [class.collapsed]="isCollapsed()">
+      <div class="sidebar-header">
+        <div class="workspace-display" nz-dropdown [nzDropdownMenu]="workspaceMenu" nzPlacement="bottomLeft"
+          nzTrigger="click" [nzClickHide]="false" [nzVisible]="workspaceDropdownVisible()" nzOverlayClassName="workspace-dropdown-overlay"
+          (nzVisibleChange)="onWorkspaceDropdownVisible($event)">
+        <!-- As in the production bundle (chunk-HCILUE5N.js): the user's picture replaces the workspace initials here
+             when the user has one. -->
+        <div class="workspace-avatar">
+          @if (userAvatarSrc) {
+          <nz-avatar nzShape="circle" nzSize="small" [nzSrc]="userAvatarSrc"></nz-avatar>
+          } @else {
+          {{ (activeWorkspace()?.workspaceName || 'iK').substring(0, 2).toUpperCase() }}
+          }
+        </div>
+        @if (!isCollapsed()) {
+        <div class="workspace-info">
+          <div class="workspace-name-container">
+            <span class="workspace-name">{{ activeWorkspace()?.workspaceName || 'iKey Task' }}</span>
+            <span class="chevron-icon">▼</span>
+          </div>
+          <span class="subscription-status">{{ activeWorkspace()?.subscriptionTier || 'Free' }}</span>
+        </div>
+        }
+      </div>
+
+      <nz-dropdown-menu #workspaceMenu="nzDropdownMenu">
+        <ul nz-menu class="workspace-dropdown-menu">
+          @if (getWorkspacesForDropdown().owned.length > 0) {
+          <li nz-menu-item class="dropdown-section-header" [nzDisabled]="true">
+            <span>MY WORKSPACES</span>
+          </li>
+          @for (ws of getWorkspacesForDropdown().owned; track ws.id) {
+          <li nz-menu-item 
+              class="workspace-item" 
+              [class.active]="workspaceStateService.activeWorkspaceId() === ws.id"
+              (click)="onWorkspaceClick(ws.id, $event)">
+            <div class="workspace-avatar-small">{{ ws.workspaceName.substring(0, 2).toUpperCase() }}</div>
+            <span>{{ ws.workspaceName }}</span>
+            @if (workspaceStateService.activeWorkspaceId() === ws.id) {
+            <span nz-icon nzType="check" class="active-indicator"></span>
+            }
+          </li>
+          }
+          }
+          @if (getWorkspacesForDropdown().member.length > 0) {
+          @if (getWorkspacesForDropdown().owned.length > 0) {
+          <li nz-menu-divider></li>
+          }
+          <li nz-menu-item class="dropdown-section-header" [nzDisabled]="true">
+            <span>MEMBER OF</span>
+          </li>
+          @for (ws of getWorkspacesForDropdown().member; track ws.id) {
+          <li nz-menu-item
+              class="workspace-item member-workspace"
+              [class.active]="workspaceStateService.activeWorkspaceId() === ws.id"
+              (click)="onWorkspaceClick(ws.id, $event)">
+            <div class="workspace-avatar-small">{{ ws.workspaceName.substring(0, 2).toUpperCase() }}</div>
+            <span>{{ ws.workspaceName }}</span>
+            @if (workspaceStateService.activeWorkspaceId() === ws.id) {
+            <span nz-icon nzType="check" class="active-indicator"></span>
+            }
+          </li>
+          }
+          }
+          @if (getWorkspacesForDropdown().owned.length === 0 && getWorkspacesForDropdown().member.length === 0) {
+          <li nz-menu-item [nzDisabled]="true">No workspaces found</li>
+          }
+        </ul>
+      </nz-dropdown-menu>
+    </div>
+
+    <nav class="sidebar-nav">
+      <ul nz-menu nzMode="inline" [nzInlineCollapsed]="isCollapsed()" class="nav-menu">
+        @for (item of navigationItems(); track item.label || $index) {
+        @if (item.separator) {
+        <li nz-menu-divider></li>
+        } @else if (item.visible !== false) {
+        @if (!item.routerLink && !item.command) {
+        <li nz-menu-group [nzTitle]="groupTitle">
+          <ng-template #groupTitle>
+            <div class="group-title-container">
+              @if (item.icon) {
+              <span nz-icon [nzType]="mapIcon(item.icon)" [nzTheme]="item.icon === 'schedule' ? 'outline' : 'fill'" class="group-icon"></span>
+              }
+              <span>{{ item.label }}</span>
+            </div>
+          </ng-template>
+        </li>
+        } @else {
+        <li nz-menu-item [nzSelected]="isActiveRoute(item.routerLink)" [class]="item.styleClass || ''"
+          [nzTooltipTitle]="isCollapsed() ? item.label : ''" nz-tooltip nzTooltipPlacement="right">
+          @if (item.routerLink) {
+          <a [routerLink]="item.routerLink">
+            @if (item.icon) {
+            <span nz-icon [nzType]="mapIcon(item.icon)" [nzTheme]="item.icon === 'schedule' ? 'outline' : 'fill'"></span>
+            }
+            <span>{{ item.label }}</span>
+          </a>
+          } @else if (item.command) {
+          <span (click)="executeCommand(item, $event)" class="nav-link-span">
+            @if (item.icon) {
+            <span nz-icon [nzType]="mapIcon(item.icon)" [nzTheme]="item.icon === 'schedule' ? 'outline' : 'fill'"></span>
+            }
+            <span>{{ item.label }}</span>
+          </span>
+          }
+        </li>
+        }
+        }
+        }
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      @if (currentUser()) {
+      <div class="user-profile-container">
+          <div class="user-profile" nz-dropdown [nzDropdownMenu]="profileMenu" nzPlacement="topCenter"
+            nzTrigger="click" [nzClickHide]="false" [nzVisible]="profileDropdownVisible()" nzOverlayClassName="workspace-dropdown-overlay"
+            (nzVisibleChange)="profileDropdownVisible.set($event)">
+          @if (userAvatarSrc) {
+          <nz-avatar nzShape="circle" nzSize="default" class="user-avatar" [nzSrc]="userAvatarSrc"></nz-avatar>
+          } @else {
+          <div class="user-avatar">{{ getUserInitials() || 'U' }}</div>
+          }
+          @if (!isCollapsed()) {
+          <div class="user-details">
+            <div class="user-name">{{ currentUser()?.userName || 'User' }}</div>
+            <div class="user-role">{{ currentUser()?.roleDetails?.name || currentUser()?.role || 'No Role' }}</div>
+          </div>
+          }
+          <span class="chevron-icon">▼</span>
+        </div>
+
+        <nz-dropdown-menu #profileMenu="nzDropdownMenu">
+          <ul nz-menu class="profile-dropdown-menu">
+            <!-- Workspaces Sections -->
+            @if (getWorkspacesForDropdown().owned.length > 0) {
+            <li nz-menu-item class="dropdown-section-header" [nzDisabled]="true">
+              <span>MY WORKSPACES</span>
+            </li>
+            @for (ws of getWorkspacesForDropdown().owned; track ws.id) {
+            <li nz-menu-item
+                class="workspace-item"
+                [class.active]="workspaceStateService.activeWorkspaceId() === ws.id"
+                (click)="onWorkspaceClick(ws.id, $event)">
+              <div class="workspace-avatar-small">{{ ws.workspaceName.substring(0, 2).toUpperCase() }}</div>
+              <span>{{ ws.workspaceName }}</span>
+              @if (workspaceStateService.activeWorkspaceId() === ws.id) {
+              <span nz-icon nzType="check" class="active-indicator"></span>
+              }
+            </li>
+            }
+            }
+
+            @if (getWorkspacesForDropdown().member.length > 0) {
+            @if (getWorkspacesForDropdown().owned.length > 0) {
+            <li nz-menu-divider></li>
+            }
+            <li nz-menu-item class="dropdown-section-header" [nzDisabled]="true">
+              <span>MEMBER OF</span>
+            </li>
+            @for (ws of getWorkspacesForDropdown().member; track ws.id) {
+            <li nz-menu-item
+                class="workspace-item"
+                [class.active]="workspaceStateService.activeWorkspaceId() === ws.id"
+                (click)="onWorkspaceClick(ws.id, $event)">
+              <div class="workspace-avatar-small">{{ ws.workspaceName.substring(0, 2).toUpperCase() }}</div>
+              <span>{{ ws.workspaceName }}</span>
+              @if (workspaceStateService.activeWorkspaceId() === ws.id) {
+              <span nz-icon nzType="check" class="active-indicator"></span>
+              }
+            </li>
+            }
+            }
+
+            <li nz-menu-divider></li>
+
+            <!-- Profile (production bundle, chunk-HCILUE5N.js); replaces "Organization Settings" -> /workspaces -->
+            <li nz-menu-item class="profile-item" routerLink="/profile">
+              <span nz-icon nzType="user"></span>
+              <span>Profile</span>
+            </li>
+
+            <li nz-menu-divider></li>
+
+            <!-- Logout -->
+            <li nz-menu-item class="logout-item" (click)="logout()">
+              <span nz-icon nzType="logout"></span>
+              <span>Logout</span>
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+      }
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

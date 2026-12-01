@@ -1,0 +1,4 @@
+# Store every file exactly as it is on disk: no line-ending conversion.
+# The source uses CRLF throughout, and this machine's global core.autocrlf=true
+# would otherwise store LF in the repo and rewrite endings on checkout.
+* -text

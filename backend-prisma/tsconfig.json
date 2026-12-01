@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2021",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
+    "forceConsistentCasingInFileNames": false,
+    "noFallthroughCasesInSwitch": false,
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  },
+  // RECOVERY: "exclude" added (not present in Server's tsconfig.json) so the build compiles.
+  // scripts/update-owner-permissions.ts is an Old-era one-off that uses the Role/RolePermission
+  // models, which Server's schema no longer has. Server's dist/ has no scripts/ output, so its
+  // build never compiled this file. The script is left unchanged; it is only kept out of the build.
+  // node_modules and dist are listed because setting "exclude" replaces TypeScript's defaults.
+  "exclude": ["node_modules", "dist", "scripts"]
+}

@@ -1,0 +1,116 @@
+<!-- Rebuilt from the production bundle's template (chunk-K7MWICAL.js, app-edit-types-modal). The bundle uses nz-modal;
+     this modal keeps PrimeNG (p-dialog), which it already used, with the bundle's texts, structure and sizes. -->
+<p-dialog
+  header="Edit types"
+  [(visible)]="isOpen"
+  [modal]="true"
+  [dismissableMask]="false"
+  [style]="{width: '600px'}"
+  (onHide)="onClose()">
+  <div class="edit-types-content">
+    <div class="edit-types-header" style="margin-bottom: 12px;">
+      <h3 class="modal-title">Project task types</h3>
+      <p-button
+        label="Add task type"
+        icon="pi pi-plus"
+        size="small"
+        [outlined]="true"
+        severity="secondary"
+        (onClick)="openCreateTypeModal()">
+      </p-button>
+    </div>
+    <p style="margin: 0 0 12px 0; font-size: 13px; color: #6b7280;">
+      Configure the task types available for this project. Existing tasks keep their current types.
+    </p>
+
+    @if (isLoading()) {
+      <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Loading types...</p>
+      </div>
+    }
+
+    @if (error()) {
+      <div class="error-message">
+        {{ error() }}
+      </div>
+    }
+
+    @if (!isLoading() && !error()) {
+      <div class="types-list">
+        @for (type of types(); track type; let i = $index) {
+          <div class="type-row">
+            <!-- KNOWN GAP (matches production bundle behavior, not a recovery bug): this row color picker changes the
+                 color on screen only; nothing is saved and the next reload restores the stored color. Colors are saved
+                 only through "Edit task type". Preserved to match production; flagged for a deliberate fix decision later. -->
+            <p-colorPicker
+              [(ngModel)]="type.colorCode"
+              [style]="{'width': '24px', 'height': '24px'}">
+            </p-colorPicker>
+            <div class="type-name-container flex-1">
+              <input
+                pInputText
+                type="text"
+                class="type-name-input w-full"
+                [ngModel]="type.name"
+                placeholder="Type name"
+                readonly
+              />
+            </div>
+            <div class="type-menu">
+              <p-button
+                icon="pi pi-ellipsis-h"
+                [text]="true"
+                size="small"
+                severity="secondary"
+                (onClick)="toggleMenu(i, $event)">
+              </p-button>
+              @if (activeMenuIndex === i) {
+                <div class="type-menu-panel" (click)="$event.stopPropagation()">
+                  <button type="button" class="type-menu-item" (click)="onEditType(i)">Edit task type</button>
+                  <button type="button" class="type-menu-item danger" (click)="onRemoveType(i)">Remove from project</button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</p-dialog>
+
+<p-dialog
+  [header]="editingIndex === null ? 'Create task type' : 'Edit task type'"
+  [(visible)]="showCreateTypeModal"
+  [modal]="true"
+  [style]="{width: '420px'}"
+  (onHide)="closeCreateTypeModal()">
+  <div class="create-type-body">
+    <div class="create-type-row">
+      <p-colorPicker
+        [(ngModel)]="newTypeColor"
+        [style]="{'width': '24px', 'height': '24px'}">
+      </p-colorPicker>
+      <input
+        pInputText
+        type="text"
+        placeholder="Type name"
+        class="w-full"
+        [(ngModel)]="newTypeName"
+      />
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancel"
+      [outlined]="true"
+      severity="secondary"
+      (onClick)="closeCreateTypeModal()">
+    </p-button>
+    <p-button
+      [label]="editingIndex === null ? 'Create task type' : 'Save changes'"
+      [disabled]="!newTypeName || !newTypeName.trim()"
+      (onClick)="createType()">
+    </p-button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,75 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Verify Your Email</h1>
+      <p class="text-muted">Enter the 4-digit code sent to your email</p>
+    </div>
+
+    @if (error()) {
+      <p-message severity="error" [text]="error()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+
+    @if (success()) {
+      <p-message severity="success" [text]="success()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="email" class="block mb-2">Email</label>
+        <input
+          pInputText
+          type="email"
+          id="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="Enter your email"
+          required
+          [readonly]="true"
+          class="w-full"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="otpCode" class="block mb-2">Verification Code</label>
+        <input
+          pInputText
+          id="otpCode"
+          [(ngModel)]="otpCode"
+          name="otpCode"
+          placeholder="Enter 4-digit code"
+          required
+          maxlength="4"
+          pattern="[0-9]{4}"
+          class="w-full"
+          style="text-align: center; font-size: 1.5rem; letter-spacing: 0.5rem;"
+        />
+        <small class="text-muted text-xs mt-1 block">Enter the 4-digit code from your email</small>
+      </div>
+
+      <p-button
+        type="submit"
+        label="{{ loading() ? 'Verifying...' : 'Verify Email' }}"
+        [disabled]="loading()"
+        [loading]="loading()"
+        styleClass="w-full"
+        severity="primary">
+      </p-button>
+    </form>
+
+    <div class="auth-footer mt-4 text-center">
+      <p class="text-sm text-muted mb-2">Didn't receive the code?</p>
+      <p-button
+        label="{{ resending() ? 'Sending...' : 'Resend Code' }}"
+        [disabled]="resending()"
+        [loading]="resending()"
+        (onClick)="resendCode()"
+        [text]="true"
+        severity="secondary">
+      </p-button>
+      <p class="text-sm text-muted mt-3">
+        <a routerLink="/auth/register" class="font-medium text-primary-600 hover:text-primary-700 no-underline hover:underline">Back to registration</a>
+      </p>
+    </div>
+  </div>
+</div>
+

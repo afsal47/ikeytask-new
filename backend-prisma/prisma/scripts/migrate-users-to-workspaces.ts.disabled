@@ -1,0 +1,132 @@
+/**
+ * Data Migration Script: Migrate existing users to UserWorkspace table
+ * 
+ * This script:
+ * 1. Creates UserWorkspace entries for all existing users
+ * 2. Sets default workspace for each user
+ * 3. Migrates role assignments from User.roleId to UserWorkspace.roleId
+ * 
+ * Run: npx ts-node prisma/scripts/migrate-users-to-workspaces.ts
+ */
+
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function migrateUsersToWorkspaces() {
+  console.log('🔄 Starting user-to-workspace migration...\n');
+
+  try {
+    // Get all users with their current workspace and role
+    const users = await prisma.user.findMany({
+      include: {
+        workspace: true,
+        role: true,
+        tenant: true,
+      },
+    });
+
+    console.log(`Found ${users.length} users to migrate\n`);
+
+    let migrated = 0;
+    let skipped = 0;
+    let errors = 0;
+
+    for (const user of users) {
+      try {
+        // Skip if user doesn't have a workspace (shouldn't happen, but safety check)
+        if (!user.workspaceId || !user.workspace) {
+          console.log(`⚠️  Skipping user ${user.id} (${user.email}): No workspace assigned`);
+          skipped++;
+          continue;
+        }
+
+        // Check if UserWorkspace entry already exists
+        const existing = await prisma.userWorkspace.findUnique({
+          where: {
+            userId_workspaceId: {
+              userId: user.id,
+              workspaceId: user.workspaceId,
+            },
+          },
+        });
+
+        if (existing) {
+          console.log(`⏭️  User ${user.id} (${user.email}) already has UserWorkspace entry, skipping...`);
+          skipped++;
+          continue;
+        }
+
+        // Determine if this should be the default workspace
+        // If user has no other workspaces, make this the default
+        const otherWorkspaces = await prisma.userWorkspace.findMany({
+          where: {
+            userId: user.id,
+          },
+        });
+
+        const isDefault = otherWorkspaces.length === 0;
+
+        // Create UserWorkspace entry
+        await prisma.userWorkspace.create({
+          data: {
+            tenantId: user.tenantId,
+            userId: user.id,
+            workspaceId: user.workspaceId,
+            roleId: user.roleId, // Migrate role assignment
+            defaultWorkspace: isDefault,
+            status: user.status === 'Active' ? 'Active' : 'Inactive',
+          },
+        });
+
+        console.log(`✅ Migrated user ${user.id} (${user.email}) to workspace ${user.workspaceId}${isDefault ? ' (default)' : ''}`);
+        migrated++;
+
+      } catch (error: any) {
+        console.error(`❌ Error migrating user ${user.id} (${user.email}):`, error.message);
+        errors++;
+      }
+    }
+
+    console.log('\n📊 Migration Summary:');
+    console.log(`   ✅ Migrated: ${migrated}`);
+    console.log(`   ⏭️  Skipped: ${skipped}`);
+    console.log(`   ❌ Errors: ${errors}`);
+    console.log(`   📝 Total: ${users.length}`);
+
+    if (errors === 0) {
+      console.log('\n🎉 Migration completed successfully!');
+    } else {
+      console.log('\n⚠️  Migration completed with errors. Please review the output above.');
+    }
+
+  } catch (error) {
+    console.error('❌ Fatal error during migration:', error);
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+// Run migration
+migrateUsersToWorkspaces()
+  .catch((error) => {
+    console.error('Migration failed:', error);
+    process.exit(1);
+  });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

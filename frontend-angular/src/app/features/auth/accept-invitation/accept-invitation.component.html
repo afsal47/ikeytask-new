@@ -1,0 +1,59 @@
+<div class="auth-container">
+  <div class="auth-card">
+    @if (loading() && !accepted()) {
+      <div class="loading-container">
+        <p-progressSpinner></p-progressSpinner>
+        <p class="mt-4">Processing invitation...</p>
+      </div>
+    }
+
+    @if (accepted()) {
+      <div class="success-container">
+        <div class="success-icon">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="10" fill="#10b981" opacity="0.2"/>
+            <path d="M9 12l2 2 4-4" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>Invitation has been accepted</h1>
+        <div class="workspace-info">
+          <div class="info-icon">ℹ️</div>
+          <span>{{ workspaceName() }}</span>
+        </div>
+        <p class="description">
+          You accepted this invitation. Now you can see this workspace in your workspace list. 
+          You can switch to it anytime from the workspace dropdown.
+        </p>
+        <p-button
+          label="Go to Dashboard"
+          (onClick)="openApp()"
+          styleClass="w-full mt-4"
+          severity="primary">
+        </p-button>
+      </div>
+    }
+
+    @if (error() && !accepted()) {
+      <div class="error-container">
+        <p-message severity="error" [text]="error()" [closable]="false" styleClass="w-full mb-4"></p-message>
+        @if (currentUserEmail()) {
+        <div class="user-email-info">
+          <p class="text-sm text-600 mb-2">You are currently logged in as:</p>
+          <p class="font-medium text-900">{{ currentUserEmail() }}</p>
+        </div>
+        }
+        <p-button
+          label="Go to Dashboard"
+          (onClick)="openApp()"
+          styleClass="w-full mt-3"
+          severity="secondary">
+        </p-button>
+      </div>
+    }
+
+    @if (success()) {
+      <p-message severity="success" [text]="success()" [closable]="false" styleClass="w-full mb-4"></p-message>
+    }
+  </div>
+</div>
+

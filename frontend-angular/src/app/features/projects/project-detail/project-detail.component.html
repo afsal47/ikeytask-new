@@ -1,0 +1,1866 @@
+<!-- Tools Sidebar -->
+<app-project-tools-sidebar [projectId]="projectId()" [projectName]="project()?.projectName || ''"
+  [activeTab]="activeToolTab()" (tabChange)="setActiveToolTab($event)"
+  [canViewTasks]="canViewTasks()" [canViewTodos]="canViewTodos()" [canViewMembers]="canViewMembers()"
+  [canViewRoles]="canViewRoles()" [canViewAnalysis]="canViewAnalysis()" [canViewSettings]="canViewSettings()">
+</app-project-tools-sidebar>
+
+
+<div class="project-detail-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    @if (activeToolTab() === 'members') {
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <!-- Gating as in the production bundle (chunk-K7MWICAL.js): per-project members.create -->
+      <button nz-button nzType="default" nzSize="large" [disabled]="!canMembersCreate()" (click)="canMembersCreate() && openInvitationModal()">
+        <i nz-icon nzType="mail" nzTheme="outline"></i>
+        <span style="margin-left: 8px;">Invite via Email</span>
+      </button>
+      <!-- The bundle's header has only "Invite via Email". Its "Add Member" modal (below) is kept, but nothing opens it. -->
+    </div>
+    } @else if (activeToolTab() === 'todos') {
+    @if (canCreateTodo()) {
+    <button class="btn-add" (click)="openTodoModal()">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Create Todo
+    </button>
+    }
+    } @else if (activeToolTab() === 'tasks') {
+    <button *hasPermission="'tasks.create'" class="btn-add" (click)="openCreateModal()">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      Add new
+    </button>
+    }
+
+    <!-- As in the production bundle (chunk-K7MWICAL.js): "Add new" and this toolbar only on the Tasks tab; no filter
+         buttons; the timer shows only while TimerService has a running timer, updated every second. -->
+    @if (activeToolTab() === 'tasks') {
+    <button class="btn-view" [class.active]="viewMode() === 'table'" (click)="setViewMode('table')">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+      Table view
+    </button>
+
+    <button class="btn-view" [class.active]="viewMode() === 'kanban'" (click)="setViewMode('kanban')">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+      </svg>
+      Kanban board
+    </button>
+
+    <div class="spacer"></div>
+
+    @if (headerTimerRunning()) {
+    <div class="timer-display">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      {{ formatTimerDisplay(headerTimerSeconds()) }}
+    </div>
+    }
+
+    <button class="btn-search">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      Search
+    </button>
+
+    <button class="btn-notifications">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+    </button>
+
+    <div class="user-avatar-header">
+      <div class="avatar-circle">{{ getUserInitials() }}</div>
+    </div>
+
+    <button class="btn-settings-page">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    </button>
+    }
+  </div>
+
+  @if (loading()) {
+  <div class="loading-spinner">
+    <div class="spinner-wrapper">
+      <div class="project-loading-spinner"></div>
+    </div>
+    <div class="loading-text-wrapper">
+      <span class="loading-text">Loading project...</span>
+    </div>
+  </div>
+  } @else if (project()) {
+  <!-- Tool Content Area -->
+  <div class="content-wrapper">
+    @switch (activeToolTab()) {
+    @case ('tasks') {
+    <div class="tasks-section">
+      @if (viewMode() === 'table') {
+      <!-- Table View -->
+      <div class="section-header">
+        <button class="collapse-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        <h3>Active tasks</h3>
+        <span class="task-count">{{ tasks().length }}</span>
+      </div>
+
+      <div class="card p-0">
+        <p-table [value]="tasks()" styleClass="p-datatable-sm p-datatable-gridlines" [rowHover]="true" dataKey="id">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 80px">ID</th>
+              <th>Task Name</th>
+              <th style="width: 100px">Status</th>
+              <th style="width: 100px">Type</th>
+              <th style="width: 120px">Due date</th>
+              <th style="width: 100px">Priority</th>
+              <th style="width: 150px">Assignee</th>
+              <th style="width: 100px">Est. Time</th>
+              <th style="width: 100px">Spent</th>
+              <th style="width: 50px"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-task>
+            <tr (click)="openTaskDetail(task.id)" class="cursor-pointer">
+              <td>
+                <span class="font-medium text-sm text-500">{{ task.taskCode || '#' + task.id }}</span>
+              </td>
+              <td>
+                <span class="font-medium text-900">{{ task.taskTitle }}</span>
+              </td>
+              <td>
+                <span [class]="'status-badge ' + getStatusBadgeClass(task.status)">{{ task.status }}</span>
+              </td>
+              <td>
+                <span [class]="'type-badge ' + getTypeBadgeClass(task.taskType)">{{ task.taskType }}</span>
+              </td>
+              <td>
+                <span class="text-sm text-600">{{ formatDate(task.dueDate || null) }}</span>
+              </td>
+              <td>
+                <span class="text-sm" [ngClass]="{
+                  'text-red-500 font-medium': task.priority === 'Critical',
+                  'text-orange-500 font-medium': task.priority === 'High',
+                  'text-yellow-600': task.priority === 'Medium',
+                  'text-green-600': task.priority === 'Low'
+                }">{{ task.priority || '-' }}</span>
+              </td>
+              <td>
+                <div class="flex align-items-center gap-2">
+                  @if (task.assignee) {
+                  <div class="avatar-circle w-2rem h-2rem text-xs">{{ getUserInitials(task.assignee.userName) }}</div>
+                  <span class="text-sm text-900">{{ task.assignee.userName }}</span>
+                  } @else {
+                  <span class="text-sm text-500">Unassigned</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <span class="text-sm text-600">{{ formatTime(task.estimatedHours || null) }}</span>
+              </td>
+              <td>
+                <span class="text-sm text-600">{{ formatTime(task.actualHours || null) }}</span>
+              </td>
+              <td>
+                <button pButton icon="pi pi-pencil"
+                  class="p-button-text p-button-sm p-button-rounded p-button-secondary"
+                  (click)="openTaskDetail(task.id); $event.stopPropagation()"
+                  [title]="isAssignedUser(task) ? 'View task (You can only edit status)' : 'View task'"></button>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="10" class="text-center p-4">
+                <div class="flex flex-column align-items-center gap-2">
+                  <i class="pi pi-check-square text-4xl text-500"></i>
+                  <span class="font-medium text-600">No tasks found</span>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <button *hasPermission="'tasks.create'" class="add-task-row" (click)="openCreateModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Create task
+      </button>
+      } @else {
+      <!-- Kanban Board View -->
+      <div class="kanban-board">
+        <!-- Fixed Headers Row -->
+        <div class="kanban-headers">
+          @for (status of statusOptions; track status.value) {
+          <div class="kanban-column-header">
+            <div class="column-title">
+              <span class="status-emoji">{{ status.emoji }}</span>
+              <h3>{{ status.label }}</h3>
+            </div>
+            <span class="task-count">{{ getTasksByStatus(status.value).length }}</span>
+          </div>
+          }
+          <!-- 5th Column Header -->
+          <div class="kanban-column-header">
+            <div class="column-title">
+              <h3>Additional</h3>
+            </div>
+            <span class="task-count">0</span>
+          </div>
+        </div>
+
+        <!-- Scrollable Content Area -->
+        <div class="kanban-content">
+          <div class="kanban-columns">
+            @for (status of statusOptions; track status.value) {
+            <div class="kanban-column" (drop)="onTaskDrop($event, status.value)" (dragover)="onDragOver($event)">
+
+              <!-- Floating Add Button -->
+              <div class="floating-add-btn" (click)="openCreateModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+
+              <div class="kanban-tasks">
+                @for (task of getTasksByStatus(status.value); track task.id) {
+                <div class="kanban-task-card" draggable="true" (dragstart)="onTaskDragStart($event, task)"
+                  (click)="openTaskDetail(task.id)">
+                  <div class="task-card-top">
+                    <div class="assignee-avatar-top">{{ getUserInitials(task.assignee?.userName) }}</div>
+                    <h4 class="task-card-title">{{ task.taskTitle }}</h4>
+                  </div>
+
+                  <div class="task-card-badges">
+                    <span [class]="'type-badge-small ' + getTypeBadgeClass(task.taskType)">{{ task.taskType }}</span>
+                    @if (task.priority && task.priority !== 'None') {
+                    <span class="priority-badge-small" [class.priority-critical]="task.priority === 'Critical'"
+                      [class.priority-high]="task.priority === 'High'"
+                      [class.priority-medium]="task.priority === 'Medium'"
+                      [class.priority-low]="task.priority === 'Low'">
+                      {{ task.priority }}
+                    </span>
+                    }
+                  </div>
+
+                  <div class="task-card-footer-info">
+                    @if (task.estimatedHours) {
+                    <div class="info-item">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>{{ formatTime(task.estimatedHours) }}</span>
+                    </div>
+                    }
+                    <div class="info-item">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                      </svg>
+                      <span>0</span>
+                    </div>
+                  </div>
+                </div>
+                }
+
+                @if (getTasksByStatus(status.value).length === 0) {
+                <div class="kanban-empty-state">
+                  <p>No tasks</p>
+                </div>
+                }
+              </div>
+
+              <button *hasPermission="'tasks.create'" class="add-task-btn-kanban" (click)="openCreateModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add task
+              </button>
+            </div>
+            }
+
+            <!-- 5th Column without tasks -->
+            <div class="kanban-column">
+              <!-- Floating Add Button -->
+              <div *hasPermission="'tasks.create'" class="floating-add-btn" (click)="openCreateModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+
+              <div class="kanban-tasks">
+                <div class="kanban-empty-state">
+                  <p>No tasks</p>
+                </div>
+              </div>
+
+              <button *hasPermission="'tasks.create'" class="add-task-btn-kanban" (click)="openCreateModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add task
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+    }
+    @case ('calendar') {
+    <app-task-calendar [projectId]="projectId()!" (createTaskRequested)="onCreateTaskFromCalendar($event)"
+      (createEventRequested)="onCreateEventFromCalendar($event)" (taskClicked)="openTaskDetail($event)">
+    </app-task-calendar>
+    }
+    @case ('todos') {
+    <div class="tool-panel">
+      <div class="section-header">
+        <h3>Project Todos</h3>
+        <span class="member-count">{{ todos().length }}</span>
+      </div>
+
+      @if (loadingTodos()) {
+      <div class="loading-state">
+        <p>Loading todos...</p>
+      </div>
+      } @else if (todos().length > 0) {
+      <nz-table
+        [nzData]="todos()"
+        [nzShowPagination]="false"
+        [nzSize]="'small'"
+        [nzPageSize]="1000"
+        style="margin-top: 1.5rem;">
+        <thead>
+          <tr>
+            @if (canConvertTodosToTask()) {
+            <th style="width: 50px;">
+              <label nz-checkbox
+                [nzChecked]="allTodosSelected()"
+                (nzCheckedChange)="toggleSelectAll($event)">
+              </label>
+            </th>
+            }
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Assigned To</th>
+            <th>Status</th>
+            <th style="width: 120px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (todo of todos(); track todo.id) {
+          <tr [class.selected-row]="selectedTodoIds().includes(todo.id)">
+            @if (canConvertTodosToTask()) {
+            <td>
+              <label nz-checkbox
+                [nzChecked]="selectedTodoIds().includes(todo.id)"
+                (nzCheckedChange)="toggleTodoSelection(todo.id, $event)"
+                [nzDisabled]="todo.status !== 'Pending'">
+              </label>
+            </td>
+            }
+            <td>
+              <div class="todo-title">{{ todo.title }}</div>
+              @if (todo.description) {
+              <div class="todo-description">{{ todo.description }}</div>
+              }
+            </td>
+            <td>
+              @if (todo.priority) {
+              <nz-tag [nzColor]="getPriorityColor(todo.priority)">
+                {{ todo.priority }}
+              </nz-tag>
+              } @else {
+              <span>-</span>
+              }
+            </td>
+            <td>
+              @if (todo.assignedUser) {
+              <span>{{ todo.assignedUser.userName }}</span>
+              } @else {
+              <span style="color: #999;">Unassigned</span>
+              }
+            </td>
+            <td>
+              <nz-tag [nzColor]="getStatusColor(todo.status)">
+                {{ todo.status }}
+              </nz-tag>
+            </td>
+            <td>
+              <nz-space [nzSize]="'small'">
+                <button *nzSpaceItem nz-button nzType="text" nzSize="small" (click)="canEditTodo() && editTodo(todo)"
+                  [disabled]="!canEditTodo()" nz-tooltip [nzTooltipTitle]="canEditTodo() ? 'Edit todo' : 'No permission to edit'">
+                  <span nz-icon nzType="edit" nzTheme="outline"></span>
+                </button>
+                <button *nzSpaceItem nz-button nzType="text" nzDanger nzSize="small" (click)="canDeleteTodo() && deleteTodo(todo.id)"
+                  [disabled]="!canDeleteTodo() || todo.status === 'Converted'" nz-tooltip
+                  [nzTooltipTitle]="canDeleteTodo() ? (todo.status === 'Converted' ? 'Cannot delete converted todo' : 'Delete todo') : 'No permission to delete'">
+                  <span nz-icon nzType="delete" nzTheme="outline"></span>
+                </button>
+              </nz-space>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </nz-table>
+
+      @if (selectedTodoIds().length > 0 && canConvertTodosToTask()) {
+      <div class="todos-actions">
+        <button class="btn-convert" (click)="openConvertModal()">
+          Convert to Task ({{ selectedTodoIds().length }})
+        </button>
+      </div>
+      }
+      } @else {
+      <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+        </svg>
+        <p>No todos yet</p>
+        <p class="empty-state-subtitle">Create todos to plan your project work</p>
+      </div>
+      }
+
+      <!-- History Section -->
+      @if (convertedTodos().length > 0) {
+      <div class="history-section" style="margin-top: 2rem;">
+        <h4 style="margin-bottom: 1rem;">History (Converted Todos)</h4>
+        <nz-table
+          [nzData]="convertedTodos()"
+          [nzShowPagination]="false"
+          [nzSize]="'small'"
+          [nzPageSize]="1000">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Converted To Task</th>
+              <th>Converted Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (todo of convertedTodos(); track todo.id) {
+            <tr>
+              <td>
+                <div class="todo-title">{{ todo.title }}</div>
+              </td>
+              <td>
+                @if (todo.convertedToTask) {
+                <a [routerLink]="['/tasks', todo.convertedToTask.id]" style="color: #1890ff; text-decoration: none;">
+                  {{ todo.convertedToTask.taskCode }}: {{ todo.convertedToTask.taskTitle }}
+                </a>
+                } @else {
+                <span>-</span>
+                }
+              </td>
+              <td>
+                {{ todo.updatedDate | date:'short' }}
+              </td>
+            </tr>
+            }
+          </tbody>
+        </nz-table>
+      </div>
+      }
+    </div>
+    }
+    @case ('members') {
+    <nz-card [nzBordered]="false" style="box-shadow: none;">
+      <div *nzCardExtra>
+        <button nz-button nzType="link" [disabled]="!canMembersCreate()" (click)="toggleInvitationList()">
+          <i nz-icon [nzType]="showInvitationList() ? 'eye-invisible' : 'eye'" nzTheme="outline"></i>
+          <span style="margin-left: 4px;">
+            {{ showInvitationList() ? 'Hide' : 'Show' }} Invitations
+            <nz-badge [nzCount]="invitations().length" [nzShowZero]="false" [nzOverflowCount]="99" style="margin-left: 4px;"></nz-badge>
+          </span>
+        </button>
+      </div>
+      <div *nzCardTitle>
+        <nz-space [nzSize]="'middle'" style="align-items: center;">
+          <h3 style="margin: 0; font-size: 1.25rem; font-weight: 600;">Project Members</h3>
+          <nz-badge [nzCount]="projectMembers().length || 0" [nzShowZero]="true" nzStatus="default"></nz-badge>
+        </nz-space>
+      </div>
+
+      <!-- Pending Invitations Section -->
+      @if (showInvitationList() && invitations().length > 0) {
+      <nz-card [nzBordered]="true" [nzType]="'inner'" style="margin-bottom: 24px; background: #fafafa;">
+        <div *nzCardTitle>
+          <nz-space [nzSize]="'small'" style="align-items: center;">
+            <i nz-icon nzType="mail" nzTheme="outline"></i>
+            <h4 style="margin: 0; font-size: 1rem; font-weight: 600;">Pending Invitations</h4>
+          </nz-space>
+        </div>
+        <nz-space nzDirection="vertical" [nzSize]="'middle'" style="width: 100%;">
+          @for (invitation of invitations(); track invitation.id) {
+          <nz-card [nzBordered]="true" [nzSize]="'small'" style="background: white;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <nz-space [nzSize]="'middle'" style="flex: 1;">
+                <span style="font-weight: 500; color: #1890ff;">{{ invitation.email }}</span>
+                <nz-tag [nzColor]="'blue'">{{ invitation.projectRole?.name || 'Default Role' }}</nz-tag>
+                <nz-tag [nzColor]="invitation.status === 'Pending' ? 'orange' : invitation.status === 'Accepted' ? 'green' : 'red'">
+                  {{ invitation.status }}
+                </nz-tag>
+              </nz-space>
+              @if (invitation.status === 'Pending') {
+              <button nz-button nzType="default" nzDanger nzSize="small" [disabled]="!canMembersCreate()" (click)="cancelInvitation(invitation.id)">
+                <i nz-icon nzType="close" nzTheme="outline"></i>
+                <span style="margin-left: 4px;">Cancel</span>
+              </button>
+              }
+            </div>
+          </nz-card>
+          }
+        </nz-space>
+      </nz-card>
+      }
+
+      <!-- Debug info (remove after testing) -->
+      @if (false) {
+      <div
+        style="padding: 1rem; background: #f3f4f6; border-radius: 4px; margin-bottom: 1rem; font-size: 0.75rem; font-family: monospace;">
+        <strong>Debug Info:</strong><br>
+        Project exists: {{ project() ? 'Yes' : 'No' }}<br>
+        Project ID: {{ project()?.id }}<br>
+        Members exists: {{ project()?.members ? 'Yes' : 'No' }}<br>
+        Members length: {{ project()?.members?.length || 0 }}<br>
+        @if (project()?.members) {
+        <pre style="margin-top: 0.5rem; font-size: 0.7rem; overflow: auto;">{{ project()?.members | json }}</pre>
+        }
+      </div>
+      }
+
+      <!-- Member list from GET projects/:id/members, as in the production bundle (chunk-K7MWICAL.js) -->
+      @if (loadingMembers()) {
+      <div style="text-align: center; padding: 48px 0;">
+        <p-progressSpinner strokeWidth="4" styleClass="spinner-blue"></p-progressSpinner>
+      </div>
+      } @else if (projectMembers().length > 0) {
+      <nz-table [nzData]="projectMembers()" [nzShowPagination]="false" [nzSize]="'middle'" [nzScroll]="{ x: '900px' }">
+        <thead>
+          <tr>
+            <th style="font-weight: 600;">Member</th>
+            <th style="font-weight: 600;">Role</th>
+            <th style="font-weight: 600;">Email</th>
+            <th style="font-weight: 600;">Status</th>
+            <th style="font-weight: 600; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (member of projectMembers(); track member.id) {
+          <tr>
+            <td>
+              <nz-space [nzSize]="'small'" style="align-items: center;">
+                <nz-avatar [nzText]="getUserInitials(member.user.userName)" [nzSize]="40" style="background: #1890ff;"></nz-avatar>
+                <span style="font-weight: 500;">{{ member.user.userName }}</span>
+              </nz-space>
+            </td>
+            <td>
+              <nz-tag [nzColor]="'blue'">{{ member.projectRole.name }}</nz-tag>
+            </td>
+            <td>
+              <span style="color: #595959;">{{ member.user.email }}</span>
+            </td>
+            <td>
+              <nz-tag [nzColor]="member.status === 'Active' ? 'green' : 'default'">
+                {{ member.status }}
+              </nz-tag>
+            </td>
+            <td style="text-align: center;">
+              <button nz-button nzType="default" nzSize="small" nz-tooltip style="margin-right: 8px;"
+                [disabled]="!canMembersEdit()"
+                [nzTooltipTitle]="canMembersEdit() ? 'Change role' : 'No permission to change roles'"
+                (click)="canMembersEdit() && openChangeMemberRoleModal(member)">
+                Change role
+              </button>
+              <button nz-button nzType="text" nzDanger nzSize="small" nz-tooltip nzTooltipTitle="Remove member"
+                [disabled]="!canMembersDelete()"
+                (click)="removeMember(member.id, member.user.id)">
+                <i nz-icon nzType="delete" nzTheme="outline"></i>
+              </button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </nz-table>
+      } @else {
+      <div style="text-align: center; padding: 48px 0;">
+        <i nz-icon nzType="user-add" nzTheme="outline" style="font-size: 64px; color: #d9d9d9; margin-bottom: 16px; display: block;"></i>
+        <p style="font-size: 16px; color: #8c8c8c; margin-bottom: 8px; margin: 0 0 8px 0;">No members added yet</p>
+        <p style="font-size: 14px; color: #bfbfbf; margin: 0;">Add team members to collaborate on this project</p>
+      </div>
+      }
+    </nz-card>
+    }
+    @case ('roles') {
+    <!-- As in the production bundle (chunk-K7MWICAL.js): a spinner replaces the panel while the roles load -->
+    @if (loadingProjectRoles()) {
+    <div style="text-align: center; padding: 48px 0;">
+      <p-progressSpinner strokeWidth="4" styleClass="spinner-blue"></p-progressSpinner>
+    </div>
+    } @else {
+    <div class="tool-panel">
+      <div class="section-header">
+        <div class="header-left">
+          <h3>Project Roles</h3>
+          <span class="member-count">{{ projectRoles().length }}</span>
+        </div>
+        <!-- Gating as in the production bundle (chunk-K7MWICAL.js): per-project roles.create / roles.edit / roles.delete,
+             shown disabled with the bundle's tooltip texts (here as title, this table has no nz-tooltip). -->
+        <button class="btn-add" [disabled]="!canCreateRoles()" [title]="canCreateRoles() ? 'Create role' : 'No permission to create role'" (click)="openRoleModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Create Role
+        </button>
+      </div>
+
+      @if (projectRoles().length > 0) {
+      <div class="members-table">
+        <div class="table-header">
+          <div class="col col-name">Role Name</div>
+          <div class="col col-description">Description</div>
+          <div class="col col-order">Order</div>
+          <div class="col col-actions">Actions</div>
+        </div>
+
+        <div class="table-body">
+          @for (role of projectRoles(); track role.id) {
+          <div class="table-row">
+            <div class="col col-name">
+              <span class="role-name">{{ role.name }}</span>
+            </div>
+            <div class="col col-description">
+              <span class="role-description">{{ role.description || 'No description' }}</span>
+            </div>
+            <div class="col col-order">
+              <span class="role-order">{{ role.displayOrder || 0 }}</span>
+            </div>
+            <div class="col col-actions">
+              @if (canViewRoles()) {
+              <button class="btn-permissions" (click)="openProjectRolePermissionsModal(role.id)" [disabled]="!canEditRoles()"
+                [title]="canEditRoles() ? 'Manage permissions' : 'No permission to manage permissions'">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </button>
+              <button class="btn-edit" (click)="openEditRoleModal(role)" [disabled]="!canEditRoles()"
+                [title]="canEditRoles() ? 'Edit role' : 'No permission to edit role'">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </button>
+              <button class="btn-remove" (click)="deleteProjectRole(role.id, role.name)" [disabled]="!canDeleteRoles()"
+                [title]="canDeleteRoles() ? 'Delete role' : 'No permission to delete role'">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+              }
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+      } @else {
+      <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+        </svg>
+        <p>No project roles created yet</p>
+        <p class="empty-state-subtitle">Create project roles to assign to team members</p>
+      </div>
+      }
+    </div>
+    }
+    }
+    @case ('analysis') {
+    <div class="tool-panel">
+      <div class="section-header">
+        <h3>Project Analysis</h3>
+      </div>
+
+      @if (loadingAnalysis()) {
+      <div class="loading-state">
+        <p-progressSpinner></p-progressSpinner>
+        <p>Loading analysis...</p>
+      </div>
+      } @else if (projectAnalysis()) {
+      @let analysis = projectAnalysis()!;
+      
+      <!-- Summary Statistics -->
+      <div class="analysis-section">
+        <h4>Summary Statistics</h4>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Tasks</div>
+            <div class="stat-value">{{ analysis.statistics.totalTasks }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Completed Tasks</div>
+            <div class="stat-value">{{ analysis.statistics.completedTasks }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Completion Rate</div>
+            <div class="stat-value">{{ analysis.statistics.completionRate }}%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Time Spent</div>
+            <div class="stat-value">{{ formatTime(analysis.statistics.totalTimeHours) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Estimated Hours</div>
+            <div class="stat-value">{{ formatTime(analysis.statistics.estimatedHours) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Actual Hours</div>
+            <div class="stat-value">{{ formatTime(analysis.statistics.actualHours) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task Status Distribution -->
+      <div class="analysis-section">
+        <h4>Task Status Distribution</h4>
+        <div class="distribution-grid">
+          <div class="distribution-item">
+            <span class="distribution-label">Scheduled</span>
+            <span class="distribution-value">{{ analysis.distributions.status.Scheduled }}</span>
+          </div>
+          <div class="distribution-item">
+            <span class="distribution-label">In Progress</span>
+            <span class="distribution-value">{{ analysis.distributions.status['In Progress'] }}</span>
+          </div>
+          <div class="distribution-item">
+            <span class="distribution-label">Done</span>
+            <span class="distribution-value">{{ analysis.distributions.status.Done }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Priority Distribution -->
+      <div class="analysis-section">
+        <h4>Priority Distribution</h4>
+        <div class="distribution-grid">
+          <div class="distribution-item">
+            <span class="distribution-label">High</span>
+            <span class="distribution-value">{{ analysis.distributions.priority.High }}</span>
+          </div>
+          <div class="distribution-item">
+            <span class="distribution-label">Medium</span>
+            <span class="distribution-value">{{ analysis.distributions.priority.Medium }}</span>
+          </div>
+          <div class="distribution-item">
+            <span class="distribution-label">Low</span>
+            <span class="distribution-value">{{ analysis.distributions.priority.Low }}</span>
+          </div>
+          <div class="distribution-item">
+            <span class="distribution-label">None</span>
+            <span class="distribution-value">{{ analysis.distributions.priority.None }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Time Analysis per User -->
+      @if (analysis.timeAnalysis.timePerUser.length > 0) {
+      <div class="analysis-section">
+        <h4>Time Spent per User</h4>
+        <div class="time-per-user-table">
+          <div class="table-header">
+            <div class="col col-user">User</div>
+            <div class="col col-hours">Hours</div>
+            <div class="col col-tasks">Tasks</div>
+          </div>
+          <div class="table-body">
+            @for (userTime of analysis.timeAnalysis.timePerUser; track userTime.userName) {
+            <div class="table-row">
+              <div class="col col-user">{{ userTime.userName }}</div>
+              <div class="col col-hours">{{ formatTime(userTime.hours) }}</div>
+              <div class="col col-tasks">{{ userTime.tasks }}</div>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+      }
+
+      <!-- Project Progress -->
+      @if (analysis.progress.progressPercentage !== null) {
+      <div class="analysis-section">
+        <h4>Project Progress</h4>
+        <div class="progress-info">
+          <div class="progress-bar-container">
+            <div class="progress-bar" [style.width.%]="analysis.progress.progressPercentage">
+              <span class="progress-text">{{ analysis.progress.progressPercentage }}%</span>
+            </div>
+          </div>
+          <div class="progress-details">
+            <p>Days since start: {{ analysis.progress.daysSinceStart }}</p>
+            @if (analysis.progress.totalDays) {
+            <p>Total days: {{ analysis.progress.totalDays }}</p>
+            }
+            @if (analysis.progress.isOnTrack !== null) {
+            <p [class]="analysis.progress.isOnTrack ? 'on-track' : 'off-track'">
+              {{ analysis.progress.isOnTrack ? '✓ On Track' : '⚠ Off Track' }}
+            </p>
+            }
+          </div>
+        </div>
+      </div>
+      }
+
+      <!-- Recent Activity -->
+      <div class="analysis-section">
+        <h4>Recent Activity</h4>
+        <p>{{ analysis.recentActivity.tasksUpdated }} tasks updated in the last {{ analysis.recentActivity.period }}</p>
+      </div>
+      } @else {
+      <div class="empty-state">
+        <p>No analysis data available</p>
+      </div>
+      }
+
+      <!-- Task Time Analysis with Grades -->
+      <div class="analysis-section">
+        <div class="section-header-with-filter">
+          <h4>Task Time Analysis</h4>
+          <div class="date-filter-controls">
+            <input type="date" class="date-input" 
+              [value]="dateFilterStart() ? dateFilterStart()!.toISOString().split('T')[0] : ''"
+              (change)="onStartDateChange($event)" />
+            <span class="date-separator">to</span>
+            <input type="date" class="date-input"
+              [value]="dateFilterEnd() ? dateFilterEnd()!.toISOString().split('T')[0] : ''"
+              (change)="onEndDateChange($event)" />
+            <button class="btn-filter-apply" (click)="applyDateFilter()">Apply</button>
+            <button class="btn-filter-reset" (click)="resetDateFilter()">Reset</button>
+          </div>
+        </div>
+
+        @if (loadingTaskAnalysis()) {
+        <div class="loading-state">
+          <p-progressSpinner></p-progressSpinner>
+          <p>Loading task analysis...</p>
+        </div>
+        } @else if (taskTimeAnalysis()) {
+        @let taskAnalysis = taskTimeAnalysis()!;
+
+        <!-- Summary Cards -->
+        <div class="summary-cards-grid">
+          <div class="summary-card">
+            <div class="summary-label">Total Completed</div>
+            <div class="summary-value">{{ taskAnalysis.summary.totalTasks }}</div>
+          </div>
+          <div class="summary-card excellent">
+            <div class="summary-label">Excellent</div>
+            <div class="summary-value">{{ taskAnalysis.summary.excellentCount }}</div>
+          </div>
+          <div class="summary-card good">
+            <div class="summary-label">Good</div>
+            <div class="summary-value">{{ taskAnalysis.summary.goodCount }}</div>
+          </div>
+          <div class="summary-card fair">
+            <div class="summary-label">Fair</div>
+            <div class="summary-value">{{ taskAnalysis.summary.fairCount }}</div>
+          </div>
+          <div class="summary-card poor">
+            <div class="summary-label">Poor</div>
+            <div class="summary-value">{{ taskAnalysis.summary.poorCount }}</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Total Hours</div>
+            <div class="summary-value">{{ formatTime(taskAnalysis.summary.totalActualHours) }}</div>
+            <div class="summary-subtext">Est: {{ formatTime(taskAnalysis.summary.totalEstimatedHours) }}</div>
+          </div>
+        </div>
+
+        <!-- Detailed Task Table -->
+        <div class="task-analysis-table">
+          <div class="table-header">
+            <div class="col col-task">Task</div>
+            <div class="col col-user">Assigned To</div>
+            <div class="col col-date">Completed</div>
+            <div class="col col-estimated">Estimated</div>
+            <div class="col col-actual">Actual</div>
+            <div class="col col-difference">Difference</div>
+            <div class="col col-grade">Grade</div>
+          </div>
+          <div class="table-body">
+            @for (task of taskAnalysis.tasks; track task.id) {
+            <div class="table-row">
+              <div class="col col-task">
+                <div class="task-code">{{ task.taskCode }}</div>
+                <div class="task-title">{{ task.taskTitle }}</div>
+              </div>
+              <div class="col col-user">{{ task.assignee.userName }}</div>
+              <div class="col col-date">{{ task.completedDate | date:'shortDate' }}</div>
+              <div class="col col-estimated">{{ formatTime(task.estimatedHours) }}</div>
+              <div class="col col-actual">{{ formatTime(task.actualHours) }}</div>
+              <div class="col col-difference" [class.positive]="task.difference < 0" [class.negative]="task.difference > 0">
+                {{ formatTimeDifference(task.difference) }}
+              </div>
+              <div class="col col-grade">
+                <span [class]="'grade-badge ' + getGradeBadgeClass(task.grade)">{{ task.grade }}</span>
+              </div>
+            </div>
+            } @empty {
+            <div class="empty-row">
+              <p>No completed tasks found in the selected date range.</p>
+            </div>
+            }
+          </div>
+        </div>
+        } @else {
+        <div class="empty-state">
+          <p>No task analysis data available</p>
+        </div>
+        }
+      </div>
+    </div>
+    }
+    @case ('settings') {
+    <div class="tool-panel">
+      <h3>Project Settings</h3>
+
+      <div class="section-header" style="margin-top: 24px;">
+        <div class="header-left">
+          <h3 style="margin: 0;">Task types</h3>
+        </div>
+        <!-- As in the production bundle (chunk-K7MWICAL.js): disabled without the project's settings.edit -->
+        <button nz-button nzType="primary" nzSize="small" [disabled]="!hasProjectPermission('settings.edit')"
+          (click)="hasProjectPermission('settings.edit') && openEditTypesModal()">
+          <span nz-icon nzType="edit"></span>
+          <span style="margin-left: 4px;">Edit types</span>
+        </button>
+      </div>
+      <p class="placeholder-text" style="margin: 0 0 16px 0;">Configure the task categories available in this project.</p>
+      <!-- As in the production bundle (chunk-K7MWICAL.js): only the project's enabled custom types (taskTypes()),
+           no "(Default)" entries, and an empty text when there are none. Color fallback #3b82f6 is the bundle's. -->
+      @if (taskTypes().length > 0) {
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        @for (type of taskTypes(); track type.id) {
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 16px; background: #f5f5f5; font-size: 0.875rem;">
+          <span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px;"
+            [style.background-color]="type.colorCode || '#3b82f6'"></span>
+          <span>{{ type.name }}</span>
+        </span>
+        }
+      </div>
+      } @else {
+      <p class="placeholder-text" style="margin-top: 12px;">No task types defined yet. Click Edit types to add types for this project.</p>
+      }
+
+      <!-- Danger zone only for the project's creator, as in the production bundle (isProjectOwner(): createdBy === user.id) -->
+      @if (isProjectOwner()) {
+        <div class="section-header" style="margin-top: 40px; border-top: 1px solid #ffccc7; padding-top: 24px;">
+          <div class="header-left">
+            <h3 style="margin: 0; color: #cf1322;">Danger zone</h3>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #ffccc7; border-radius: 6px; padding: 16px;">
+          <div>
+            <div style="font-weight: 500;">Delete this project</div>
+            <div style="font-size: 0.875rem; color: #8c8c8c;">Once you delete this project, there is no going back, please be certain.</div>
+          </div>
+          <button nz-button nzType="primary" nzDanger (click)="confirmDeleteProject()">
+            Delete
+          </button>
+        </div>
+      }
+    </div>
+    }
+    }
+  </div>
+  } @else {
+  <div class="error-message">
+    <p>Project not found</p>
+    <a routerLink="/projects" class="btn-primary">Back to Projects</a>
+  </div>
+  }
+</div>
+
+<!-- Task Detail Panel -->
+@if (showTaskPanel() && selectedTaskId()) {
+<app-task-detail-panel [taskId]="selectedTaskId()!" (close)="closeTaskPanel()" (taskUpdated)="onTaskUpdated($event)">
+</app-task-detail-panel>
+}
+
+<!-- Create Task Modal -->
+<nz-modal
+  [nzVisible]="showCreateModal()"
+  [nzTitle]="isEditMode() ? 'Edit task' : 'Create task'"
+  (nzOnCancel)="closeCreateModal()"
+  [nzWidth]="1000"
+  [nzStyle]="{top: '20px'}"
+  [nzBodyStyle]="{padding: '0', height: 'calc(90vh - 110px)', overflow: 'hidden'}"
+  [nzFooter]="null">
+
+  <div *nzModalContent style="display: flex; height: 100%;">
+    <!-- Left Side - Main Form -->
+    <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid #e5e7eb;">
+      <div style="padding: 1rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; font-size: 1.1rem; font-weight: 600;">{{ isEditMode() ? 'Edit task' : 'Create task' }}</h3>
+        <div style="position: relative;">
+          <button nz-button nzType="default" nzSize="small" type="button" (click)="toggleRepeatDropdown(); $event.stopPropagation()">
+            <span nz-icon nzType="sync" style="margin-right: 4px;"></span>
+            {{ getRepeatButtonLabel() }}
+          </button>
+
+          @if (showRepeatDropdown()) {
+          <div style="position: absolute; top: 100%; right: 0; margin-top: 4px; background: white; border: 1px solid #d9d9d9; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 1000; min-width: 200px;" (click)="$event.stopPropagation()">
+            @for (option of repeatOptions; track option.value) {
+            <button type="button" style="width: 100%; padding: 8px 12px; text-align: left; border: none; background: none; cursor: pointer; display: flex; align-items: center; gap: 8px;"
+              [style.background-color]="selectedRepeat === option.value ? '#e6f7ff' : 'transparent'"
+              (click)="selectRepeat(option.value)">
+              <span nz-icon [nzType]="option.iconType === 'check' ? 'check' : option.iconType === 'clock' ? 'clock-circle' : option.iconType === 'calendar' ? 'calendar' : option.iconType === 'briefcase' ? 'briefcase' : 'setting'"></span>
+              <span style="flex: 1;">{{ option.label }}</span>
+              @if (selectedRepeat === option.value) {
+              <span nz-icon nzType="check"></span>
+              }
+            </button>
+            }
+          </div>
+          }
+        </div>
+      </div>
+
+      <div style="flex: 1; overflow-y: auto; padding: 1.25rem;">
+        <input
+          nz-input
+          type="text"
+          [(ngModel)]="newTask.taskTitle"
+          (ngModelChange)="onTaskTitleChange()"
+          placeholder="Task name"
+          [class.ng-invalid]="validationErrors.taskTitle"
+          [class.ng-dirty]="validationErrors.taskTitle"
+          style="width: 100%; margin-bottom: 12px; font-size: 1.1rem; font-weight: 600;"
+          #taskNameInput />
+
+        <textarea
+          nz-input
+          [(ngModel)]="newTask.taskDescription"
+          placeholder="Task description"
+          rows="6"
+          style="width: 100%; margin-bottom: 12px;"
+        ></textarea>
+
+        <!-- Subtasks Section -->
+        @if (subtasks.length > 0) {
+        <div style="margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <span nz-icon nzType="check-square"></span>
+            <h4 style="margin: 0; font-size: 0.9rem; font-weight: 500;">Subtasks</h4>
+            <span style="background: #f0f0f0; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem;">{{ subtasks.length }}</span>
+          </div>
+          <div>
+            @for (subtask of subtasks; let i = $index; track i) {
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px; background: #fafafa; border-radius: 4px;">
+              <input
+                nz-input
+                type="text"
+                [(ngModel)]="subtask.name"
+                (blur)="removeEmptySubtask(i)"
+                placeholder="Subtask name"
+                style="flex: 1;"
+                #subtaskInput />
+              <button nz-button nzType="text" nzDanger nzSize="small" (click)="removeSubtask(i)" nz-tooltip nzTooltipTitle="Remove subtask">
+                <span nz-icon nzType="close"></span>
+              </button>
+            </div>
+            }
+          </div>
+        </div>
+        }
+
+        <!-- Attachments Section -->
+        @if ((isEditMode() && existingAttachments().length > 0) || selectedFiles.length > 0) {
+        <div style="margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <span nz-icon nzType="paper-clip"></span>
+            <h4 style="margin: 0; font-size: 0.9rem; font-weight: 500;">Attachments</h4>
+            <span style="background: #f0f0f0; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem;">{{ (isEditMode() ? existingAttachments().length : 0) + selectedFiles.length }}</span>
+          </div>
+          <div>
+            <!-- Existing attachments -->
+            @if (isEditMode()) {
+            @for (attachment of existingAttachments(); track attachment.id) {
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px; background: #fafafa; border-radius: 4px;">
+              @if (isImageFile(attachment.mimeType)) {
+              <div style="width: 40px; height: 40px; border-radius: 4px; overflow: hidden; cursor: pointer;" (click)="downloadExistingAttachment(attachment)">
+                @if (getAttachmentImageUrl(attachment.id)) {
+                <img [src]="getAttachmentImageUrl(attachment.id)" [alt]="attachment.originalName" style="width: 100%; height: 100%; object-fit: cover;" />
+                } @else {
+                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #f0f0f0;">...</div>
+                }
+              </div>
+              } @else {
+              <span nz-icon nzType="file" style="font-size: 24px; color: #1890ff;"></span>
+              }
+              <div style="flex: 1; min-width: 0;">
+                <div style="font-size: 0.875rem; font-weight: 500; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" (click)="downloadExistingAttachment(attachment)">{{ attachment.originalName }}</div>
+                <div style="font-size: 0.75rem; color: #999;">{{ formatFileSize(attachment.fileSize) }}</div>
+              </div>
+              <button nz-button nzType="text" nzDanger nzSize="small" (click)="deleteExistingAttachment(attachment.id)" nz-tooltip nzTooltipTitle="Delete attachment">
+                <span nz-icon nzType="close"></span>
+              </button>
+            </div>
+            }
+            }
+            <!-- New files -->
+            @for (file of selectedFiles; let i = $index; track i) {
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px; background: #fafafa; border-radius: 4px;">
+              @if (isImageFileType(file)) {
+              <div style="width: 40px; height: 40px; border-radius: 4px; overflow: hidden;">
+                <img [src]="getFilePreviewUrl(file)" [alt]="file.name" style="width: 100%; height: 100%; object-fit: cover;" />
+              </div>
+              } @else {
+              <span nz-icon nzType="file" style="font-size: 24px; color: #1890ff;"></span>
+              }
+              <div style="flex: 1; min-width: 0;">
+                <div style="font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ file.name }}</div>
+                <div style="font-size: 0.75rem; color: #999;">{{ formatFileSize(file.size) }}</div>
+              </div>
+              <button nz-button nzType="text" nzDanger nzSize="small" (click)="removeSelectedFile(i)" nz-tooltip nzTooltipTitle="Remove file">
+                <span nz-icon nzType="close"></span>
+              </button>
+            </div>
+            }
+          </div>
+        </div>
+        }
+
+        <input type="file" #fileInput multiple (change)="onFileSelected($event)" style="display: none" />
+
+        <div style="display: flex; gap: 8px; margin-top: 12px;">
+          <button nz-button nzType="text" nzSize="small" (click)="addSubtask()">
+            <span nz-icon nzType="plus"></span>
+            Add subtask
+          </button>
+          <button nz-button nzType="text" nzSize="small" (click)="openFileDialog()">
+            <span nz-icon nzType="paper-clip"></span>
+            Attach file
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Buttons -->
+      <div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px; border-top: 1px solid #e5e7eb;">
+        <button nz-button nzType="default" (click)="closeCreateModal()">Cancel</button>
+        <button nz-button nzType="primary" (click)="createTask()">
+          {{ isEditMode() ? 'Update task' : 'Create task' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Side - Metadata -->
+    <div style="width: 300px; background: #f9fafb; padding: 1rem; overflow-y: auto;">
+      <div style="margin-bottom: 16px;">
+        <!-- As in the production bundle (chunk-K7MWICAL.js): "Edit types" icon button next to the Type label
+             (no permission check on this button in the bundle), and the select is enabled. -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #666; margin-bottom: 8px;">Type</label>
+          <button nz-button nzType="text" nzSize="small" nz-tooltip nzTooltipTitle="Edit types" type="button" (click)="openEditTypesModal()">
+            <span nz-icon nzType="edit"></span>
+          </button>
+        </div>
+        <nz-select
+          [(ngModel)]="newTask.taskType"
+          nzPlaceHolder="Select type"
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.taskType"
+          [class.ng-dirty]="validationErrors.taskType">
+          @for (option of combinedTaskTypes(); track option.name) {
+          <nz-option [nzValue]="option.name" [nzLabel]="option.name">
+            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 8px; vertical-align: middle;"
+              [style.background-color]="option.colorCode || '#10b981'"></span>
+            {{ option.name }}
+            @if (option.isDefault) {
+            <span style="font-size: 0.75rem; color: #999; font-style: italic;">(Default)</span>
+            }
+          </nz-option>
+          }
+        </nz-select>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: #666;">Status</label>
+        <nz-select
+          [(ngModel)]="newTask.status"
+          nzPlaceHolder="Select status"
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.status"
+          [class.ng-dirty]="validationErrors.status">
+          @for (option of statusOptions; track option.value) {
+          <nz-option [nzValue]="option.value" [nzLabel]="option.label">
+            <span style="margin-right: 8px;">{{ option.emoji }}</span>
+            {{ option.label }}
+          </nz-option>
+          }
+        </nz-select>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: #666;">Assignee</label>
+        <nz-select
+          [(ngModel)]="newTask.assignedTo"
+          nzPlaceHolder="Select assignee"
+          nzShowSearch
+          nzAllowClear
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.assignedTo"
+          [class.ng-dirty]="validationErrors.assignedTo">
+          @for (user of users(); track user.id) {
+          <nz-option [nzValue]="user.id" [nzLabel]="user.userName">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 24px; height: 24px; border-radius: 50%; background: #1890ff; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;">
+                {{ getUserInitials(user.userName) }}
+              </div>
+              {{ user.userName }}
+            </div>
+          </nz-option>
+          }
+        </nz-select>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #666;">Estimated time</label>
+          <button nz-button nzType="text" nzSize="small" (click)="openCustomTimeInput()" nz-tooltip nzTooltipTitle="Custom time">
+            <span nz-icon nzType="edit"></span>
+          </button>
+        </div>
+        <nz-select
+          [(ngModel)]="newTask.estimatedHours"
+          nzPlaceHolder="Select time"
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.estimatedHours"
+          [class.ng-dirty]="validationErrors.estimatedHours">
+          @for (option of estimatedTimeOptions; track option.value) {
+          <nz-option [nzValue]="option.value" [nzLabel]="option.label"></nz-option>
+          }
+        </nz-select>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: #666;">Due date</label>
+        <nz-date-picker
+          [(ngModel)]="newTask.dueDate"
+          nzPlaceHolder="Select due date"
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.dueDate"
+          [class.ng-dirty]="validationErrors.dueDate"
+          nzFormat="yyyy-MM-dd">
+        </nz-date-picker>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: #666;">Start date</label>
+        <nz-date-picker
+          [(ngModel)]="newTask.startDate"
+          nzPlaceHolder="Select start date"
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.startDate"
+          [class.ng-dirty]="validationErrors.startDate"
+          nzFormat="yyyy-MM-dd">
+        </nz-date-picker>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: #666;">Priority</label>
+        <nz-select
+          [(ngModel)]="newTask.priority"
+          nzPlaceHolder="Select priority"
+          style="width: 100%;"
+          [class.ng-invalid]="validationErrors.priority"
+          [class.ng-dirty]="validationErrors.priority">
+          @for (option of priorityOptions; track option.value) {
+          <nz-option [nzValue]="option.value" [nzLabel]="option.label">
+            <span style="margin-right: 8px;">{{ option.emoji }}</span>
+            {{ option.label }}
+          </nz-option>
+          }
+        </nz-select>
+      </div>
+    </div>
+  </div>
+</nz-modal>
+
+<!-- Edit Types Modal -->
+<app-edit-types-modal [isOpen]="showEditTypesModal()" [mode]="'project'" [projectId]="projectId() ?? undefined"
+  (close)="closeEditTypesModal()" (saved)="onTypesSaved()"></app-edit-types-modal>
+
+<!-- Custom Repeat Modal -->
+@if (showCustomRepeatModal()) {
+<div class="modal-overlay" (click)="closeCustomRepeatModal()">
+  <div class="custom-repeat-modal" (click)="$event.stopPropagation()">
+    <div class="custom-repeat-header">
+      <h3>Customize Repeat</h3>
+      <button class="close-btn" (click)="closeCustomRepeatModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="custom-repeat-content">
+      <div class="form-group">
+        <label>Repeat every</label>
+        <div class="repeat-frequency">
+          <input type="number" min="1" [(ngModel)]="customRepeatData.frequency" class="frequency-input" />
+          <select [(ngModel)]="customRepeatData.unit" class="frequency-unit">
+            <option value="days">Day(s)</option>
+            <option value="weeks">Week(s)</option>
+            <option value="months">Month(s)</option>
+            <option value="years">Year(s)</option>
+          </select>
+        </div>
+      </div>
+
+      @if (customRepeatData.unit === 'weeks') {
+      <div class="form-group">
+        <label>Repeat on</label>
+        <div class="weekday-selector">
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(0)"
+            (click)="toggleWeekday(0)">S</button>
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(1)"
+            (click)="toggleWeekday(1)">M</button>
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(2)"
+            (click)="toggleWeekday(2)">T</button>
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(3)"
+            (click)="toggleWeekday(3)">W</button>
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(4)"
+            (click)="toggleWeekday(4)">T</button>
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(5)"
+            (click)="toggleWeekday(5)">F</button>
+          <button type="button" class="weekday-btn" [class.active]="isWeekdaySelected(6)"
+            (click)="toggleWeekday(6)">S</button>
+        </div>
+      </div>
+      }
+
+      <div class="form-group">
+        <label>Ends</label>
+        <div class="repeat-end-options">
+          <label class="radio-option">
+            <input type="radio" name="endType" value="never" [(ngModel)]="customRepeatData.endType" />
+            <span>Never</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="endType" value="on" [(ngModel)]="customRepeatData.endType" />
+            <span>On</span>
+            <input type="date" class="date-input" [(ngModel)]="customRepeatData.endDate"
+              [disabled]="customRepeatData.endType !== 'on'" />
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="endType" value="after" [(ngModel)]="customRepeatData.endType" />
+            <span>After</span>
+            <input type="number" min="1" [(ngModel)]="customRepeatData.occurrences" class="occurrences-input"
+              [disabled]="customRepeatData.endType !== 'after'" />
+            <span>occurrences</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="custom-repeat-footer">
+      <button type="button" class="btn-cancel" (click)="closeCustomRepeatModal()">Cancel</button>
+      <button type="button" class="btn-save" (click)="saveCustomRepeat()">Save</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Unsaved Changes Confirmation Modal -->
+@if (showUnsavedChangesModal()) {
+<div class="modal-overlay" (click)="cancelCloseModal()">
+  <div class="confirmation-modal" (click)="$event.stopPropagation()">
+    <div class="confirmation-header">
+      <div class="confirmation-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      </div>
+      <h3>Unsaved Changes</h3>
+    </div>
+    <div class="confirmation-content">
+      <p>You have unsaved changes. Are you sure you want to close without saving?</p>
+    </div>
+    <div class="confirmation-footer">
+      <button type="button" class="btn-cancel" (click)="cancelCloseModal()">Keep Editing</button>
+      <button type="button" class="btn-discard" (click)="confirmCloseModal()">Discard Changes</button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Change member role modal (production bundle, chunk-K7MWICAL.js) -->
+<nz-modal
+  [nzVisible]="showChangeMemberRoleModal()"
+  nzTitle="Change member role"
+  (nzOnCancel)="closeChangeMemberRoleModal()"
+  [nzWidth]="520">
+  <div *nzModalContent>
+    <div style="margin-bottom: 16px; color: #64748b;">
+      @if (changingMember()) {
+      <span>Member: <strong style="color: #0f172a;">{{ changingMember().user?.userName }}</strong></span>
+      }
+    </div>
+    <div style="margin-bottom: 8px; font-weight: 500;">
+      Role <span style="color: #ff4d4f;">*</span>
+    </div>
+    <nz-select
+      [(ngModel)]="changingMemberRoleId"
+      nzPlaceHolder="Select role"
+      nzAllowClear
+      [nzDisabled]="projectRoles().length === 0"
+      style="width: 100%;">
+      @for (role of projectRoles(); track role.id) {
+      <nz-option [nzValue]="role.id" [nzLabel]="role.name"></nz-option>
+      }
+    </nz-select>
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeChangeMemberRoleModal()">Cancel</button>
+    <button nz-button nzType="primary" [disabled]="!changingMemberRoleId" (click)="confirmChangeMemberRole()">
+      Update
+    </button>
+  </div>
+</nz-modal>
+
+<!-- Add Member Modal -->
+<!-- Add Member Modal -->
+<nz-modal
+  [nzVisible]="showMemberModal()"
+  nzTitle="Add Member"
+  (nzOnCancel)="closeMemberModal()"
+  [nzWidth]="520">
+  <div *nzModalContent>
+    <div style="margin-bottom: 24px;">
+      <label style="display: block; margin-bottom: 8px; font-weight: 500;">
+        User <span style="color: #ff4d4f;">*</span>
+      </label>
+      <nz-select
+        [(ngModel)]="newMember.userId"
+        nzPlaceHolder="Select user"
+        nzAllowClear
+        style="width: 100%;"
+        required>
+        @for (user of users(); track user.id) {
+        <nz-option [nzValue]="user.id" [nzLabel]="user.userName"></nz-option>
+        }
+      </nz-select>
+    </div>
+
+    <div style="margin-bottom: 24px;">
+      <label style="display: block; margin-bottom: 8px; font-weight: 500;">
+        Role <span style="color: #ff4d4f;">*</span>
+      </label>
+      <nz-select
+        [(ngModel)]="newMember.projectRoleId"
+        nzPlaceHolder="Select role"
+        nzAllowClear
+        style="width: 100%;"
+        required>
+        @for (role of projectRoles(); track role.id) {
+        <nz-option [nzValue]="role.id" [nzLabel]="role.name"></nz-option>
+        }
+      </nz-select>
+    </div>
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeMemberModal()">Cancel</button>
+    <button nz-button nzType="primary" (click)="addMember()">Add Member</button>
+  </div>
+</nz-modal>
+
+<!-- Invite via Email Modal -->
+<nz-modal
+  [nzVisible]="showInvitationModal()"
+  nzTitle="Invite via Email"
+  (nzOnCancel)="closeInvitationModal()"
+  [nzWidth]="520">
+  <div *nzModalContent>
+    <form nz-form [nzLayout]="'vertical'">
+      <nz-form-item>
+        <nz-form-label [nzRequired]="true">Email Address</nz-form-label>
+        <nz-form-control>
+          <input
+            nz-input
+            type="email"
+            list="invite-email-suggestions"
+            [(ngModel)]="newInvitation.email"
+            name="email"
+            placeholder="user@example.com"
+            required
+          />
+          <datalist id="invite-email-suggestions">
+            @for (email of invitationEmailSuggestions(); track email) {
+            <option [value]="email"></option>
+            }
+          </datalist>
+          <div nz-form-extra style="color: rgba(0, 0, 0, 0.45); font-size: 12px; margin-top: 4px;">
+            The user will receive an email invitation to join this project
+          </div>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label [nzRequired]="true">Project Role</nz-form-label>
+        <nz-form-control>
+          <nz-select
+            [(ngModel)]="newInvitation.projectRoleId"
+            name="projectRoleId"
+            nzPlaceHolder="Select role"
+            [nzAllowClear]="false"
+            required>
+            @for (role of projectRoles(); track role.id) {
+            <nz-option [nzValue]="role.id" [nzLabel]="role.name"></nz-option>
+            }
+          </nz-select>
+          <div nz-form-extra style="color: rgba(0, 0, 0, 0.45); font-size: 12px; margin-top: 4px;">
+            The user will be assigned this role in the project
+          </div>
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeInvitationModal()">Cancel</button>
+    <button nz-button nzType="primary" (click)="sendInvitation()">Send Invitation</button>
+  </div>
+</nz-modal>
+
+<!-- Create/Edit Project Role Modal -->
+<nz-modal
+  [nzVisible]="showRoleModal()"
+  [nzTitle]="showEditRoleModal() ? 'Edit Project Role' : 'Create Project Role'"
+  (nzOnCancel)="closeRoleModal()"
+  [nzWidth]="520">
+  <div *nzModalContent>
+    <div style="margin-bottom: 24px;">
+      <label style="display: block; margin-bottom: 8px; font-weight: 500;">
+        Role Name <span style="color: #ff4d4f;">*</span>
+      </label>
+      <input
+        nz-input
+        [(ngModel)]="roleName"
+        placeholder="e.g., Developer, Designer, Sales Rep"
+        required
+        style="width: 100%;"
+      />
+    </div>
+
+    <div style="margin-bottom: 24px;">
+      <label style="display: block; margin-bottom: 8px; font-weight: 500;">Description</label>
+      <textarea
+        nz-input
+        [(ngModel)]="roleDescription"
+        placeholder="Describe the role's responsibilities"
+        rows="3"
+        style="width: 100%;"
+      ></textarea>
+    </div>
+
+    <div style="margin-bottom: 24px;">
+      <label style="display: block; margin-bottom: 8px; font-weight: 500;">Display Order</label>
+      <nz-input-number
+        [(ngModel)]="roleDisplayOrder"
+        [nzMin]="0"
+        [nzPlaceHolder]="'Order in dropdown (optional)'"
+        style="width: 100%;"
+      ></nz-input-number>
+      <div style="margin-top: 4px; color: rgba(0, 0, 0, 0.45); font-size: 12px;">
+        Lower numbers appear first in the role dropdown
+      </div>
+    </div>
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeRoleModal()">Cancel</button>
+    <button nz-button nzType="primary" (click)="saveRole()">
+      {{ showEditRoleModal() ? 'Update Role' : 'Create Role' }}
+    </button>
+  </div>
+</nz-modal>
+
+<!-- Project Role Permissions Modal -->
+<nz-modal
+  [nzVisible]="showProjectRolePermissionsModal()"
+  nzTitle="Manage Project Role Permissions"
+  (nzOnCancel)="closeProjectRolePermissionsModal()"
+  [nzWidth]="1200">
+  <div *nzModalContent>
+    <div style="max-height: 60vh; overflow-x: auto; overflow-y: auto;">
+      <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
+            <th style="padding: 12px 16px; text-align: left; font-weight: 600; font-size: 0.875rem; color: #374151; position: sticky; left: 0; background: #f9fafb; z-index: 1;">
+              Permission
+            </th>
+            @for (action of uniqueActions(); track action) {
+            <th style="padding: 12px 16px; text-align: center; font-weight: 600; font-size: 0.875rem; color: #374151; white-space: nowrap;">
+              {{ action }}
+            </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (category of permissionCategories(); track category; let isLast = $last) {
+          <tr [style.border-bottom]="isLast ? 'none' : '1px solid #e5e7eb'" style="background: white;">
+            <td style="padding: 12px 16px; font-weight: 600; font-size: 0.875rem; color: #374151; text-transform: capitalize; position: sticky; left: 0; background: inherit; z-index: 1;">
+              {{ category }}
+            </td>
+            @for (action of uniqueActions(); track action) {
+            <td style="padding: 12px 16px; text-align: center;">
+              @if (hasPermissionForAction(category, action)) {
+                @if (getPermissionByCategoryAndAction(category, action); as permission) {
+                  <label nz-checkbox
+                    [ngModel]="isProjectRolePermissionSelected(permission.id)"
+                    (ngModelChange)="toggleProjectRolePermission(permission.id)"
+                    style="cursor: pointer; margin: 0;">
+                  </label>
+                }
+              }
+            </td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeProjectRolePermissionsModal()">Cancel</button>
+    <button nz-button nzType="primary" (click)="saveProjectRolePermissions()">
+      Save Permissions ({{ selectedProjectRolePermissionIds().length }} selected)
+    </button>
+  </div>
+</nz-modal>
+
+<!-- Create/Edit Todo Modal -->
+<nz-modal
+  [nzVisible]="showTodoModal()"
+  [nzTitle]="editingTodoId() ? 'Edit Todo' : 'Create Todo'"
+  (nzOnCancel)="closeTodoModal()"
+  [nzWidth]="450"
+  [nzMaskClosable]="false">
+  <div *nzModalContent>
+    <nz-form-item>
+      <nz-form-label [nzRequired]="true">Title</nz-form-label>
+      <nz-form-control>
+        <input
+          nz-input
+          id="todo-title"
+          [(ngModel)]="newTodo.title"
+          placeholder="Todo title"
+          required />
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label>Description</nz-form-label>
+      <nz-form-control>
+        <textarea
+          nz-input
+          id="todo-desc"
+          [(ngModel)]="newTodo.description"
+          placeholder="Todo description"
+          [nzAutosize]="{ minRows: 4, maxRows: 6 }"
+          style="resize: none;"></textarea>
+      </nz-form-control>
+    </nz-form-item>
+
+    <!-- The production bundle's todo modal (chunk-K7MWICAL.js) has only Title and Description. -->
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeTodoModal()">
+      <span nz-icon nzType="close" nzTheme="outline"></span>
+      Cancel
+    </button>
+    <button nz-button nzType="primary" (click)="saveTodo()">
+      <span nz-icon nzType="check" nzTheme="outline"></span>
+      {{ editingTodoId() ? 'Update' : 'Create' }}
+    </button>
+  </div>
+</nz-modal>
+
+<!-- Convert Todos to Task Modal -->
+<nz-modal
+  [nzVisible]="showConvertModal()"
+  nzTitle="Convert Todos to Task"
+  (nzOnCancel)="closeConvertModal()"
+  [nzWidth]="500"
+  [nzMaskClosable]="false">
+  <div *nzModalContent>
+    <nz-form-item>
+      <nz-form-label>Selected Todos</nz-form-label>
+      <nz-form-control>
+        <div style="background: #f5f5f5; border-radius: 4px; padding: 12px; max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+          @for (todo of getSelectedTodos(); track todo.id) {
+          <div style="display: flex; align-items: center; justify-content: space-between; background: white; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px;">
+            <span style="font-size: 0.875rem;">{{ todo.title }}</span>
+            <button nz-button nzType="text" nzDanger nzSize="small" (click)="removeTodoFromSelection(todo.id)">
+              <span nz-icon nzType="close" nzTheme="outline"></span>
+            </button>
+          </div>
+          }
+        </div>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label [nzRequired]="true">Task Title</nz-form-label>
+      <nz-form-control>
+        <input
+          nz-input
+          id="task-title"
+          [(ngModel)]="convertTaskData.taskTitle"
+          placeholder="Task title"
+          required />
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label>Task Description</nz-form-label>
+      <nz-form-control>
+        <textarea
+          nz-input
+          id="task-desc"
+          [(ngModel)]="convertTaskData.taskDescription"
+          placeholder="Task description"
+          [nzAutosize]="{ minRows: 3, maxRows: 6 }"
+          style="resize: none;"></textarea>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-row [nzGutter]="16">
+      <nz-col [nzSpan]="12">
+        <nz-form-item>
+          <nz-form-label>Task Type</nz-form-label>
+          <nz-form-control>
+            <nz-select
+              id="task-type"
+              [(ngModel)]="convertTaskData.taskType"
+              nzPlaceHolder="Select task type">
+              <!-- As in the production bundle (chunk-K7MWICAL.js): the project's combined task types -->
+              @for (option of combinedTaskTypes(); track option.name) {
+              <nz-option [nzValue]="option.name" [nzLabel]="option.name">
+                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 8px; vertical-align: middle;"
+                  [style.background-color]="option.colorCode || '#10b981'"></span>
+                {{ option.name }}
+                @if (option.isDefault) {
+                <span style="font-size: 0.75rem; color: #999; font-style: italic;">(Default)</span>
+                }
+              </nz-option>
+              }
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </nz-col>
+      <nz-col [nzSpan]="12">
+        <nz-form-item>
+          <nz-form-label>Priority</nz-form-label>
+          <nz-form-control>
+            <nz-select
+              id="task-priority"
+              [(ngModel)]="convertTaskData.priority"
+              nzPlaceHolder="Select priority">
+              <nz-option nzValue="High" nzLabel="High"></nz-option>
+              <nz-option nzValue="Medium" nzLabel="Medium"></nz-option>
+              <nz-option nzValue="Low" nzLabel="Low"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </nz-col>
+    </nz-row>
+
+    <nz-form-item>
+      <nz-form-label>Assign To</nz-form-label>
+      <nz-form-control>
+        <nz-select
+          id="task-assign"
+          [(ngModel)]="convertTaskData.assignedTo"
+          nzPlaceHolder="Select user"
+          nzAllowClear
+          nzShowSearch>
+          @for (user of users(); track user.id) {
+            <nz-option [nzValue]="user.id" [nzLabel]="user.userName">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="width: 24px; height: 24px; border-radius: 50%; background: #1890ff; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem;">
+                  {{ getUserInitials(user.userName) }}
+                </div>
+                {{ user.userName }}
+              </div>
+            </nz-option>
+          }
+        </nz-select>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-row [nzGutter]="16">
+      <nz-col [nzSpan]="12">
+        <nz-form-item>
+          <nz-form-label>Due Date</nz-form-label>
+          <nz-form-control>
+            <nz-date-picker
+              id="task-due"
+              [(ngModel)]="convertTaskData.dueDate"
+              nzPlaceHolder="Select due date"
+              nzFormat="yyyy-MM-dd"
+              style="width: 100%;">
+            </nz-date-picker>
+          </nz-form-control>
+        </nz-form-item>
+      </nz-col>
+      <nz-col [nzSpan]="12">
+        <nz-form-item>
+          <nz-form-label>Start Date</nz-form-label>
+          <nz-form-control>
+            <nz-date-picker
+              id="task-start"
+              [(ngModel)]="convertTaskData.startDate"
+              nzPlaceHolder="Select start date"
+              nzFormat="yyyy-MM-dd"
+              style="width: 100%;">
+            </nz-date-picker>
+          </nz-form-control>
+        </nz-form-item>
+      </nz-col>
+    </nz-row>
+  </div>
+  <div *nzModalFooter>
+    <button nz-button nzType="default" (click)="closeConvertModal()">
+      <span nz-icon nzType="close" nzTheme="outline"></span>
+      Cancel
+    </button>
+    <button nz-button nzType="primary" (click)="convertToTask()">
+      <span nz-icon nzType="check" nzTheme="outline"></span>
+      Create Task
+    </button>
+  </div>
+</nz-modal>
