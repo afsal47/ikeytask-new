@@ -1,4 +1,5 @@
-/* DISABLED FOR NOW - Requires tenant removal fixes */
+// RECOVERY: ported from Server's compiled dist/prisma/seeds/permissions.seed.js (52 permissions).
+// Comments could not be verified against Server (its build strips them); they are kept from Old.
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -14,6 +15,12 @@ export const PERMISSIONS = [
   { code: 'projects.delete', name: 'Delete Projects', description: 'Delete projects', category: 'Projects' },
   { code: 'projects.addMembers', name: 'Add Project Members', description: 'Add members to projects', category: 'Projects' },
   { code: 'projects.manage', name: 'Manage Projects', description: 'Full project management access', category: 'Projects' },
+
+  // Members
+  { code: 'members.view', name: 'View Members', description: 'View project members list', category: 'Members' },
+  { code: 'members.create', name: 'Create Members', description: 'Invite/add members to projects', category: 'Members' },
+  { code: 'members.edit', name: 'Edit Members', description: 'Change member roles in projects', category: 'Members' },
+  { code: 'members.delete', name: 'Delete Members', description: 'Remove members from projects', category: 'Members' },
 
   // Tasks
   { code: 'tasks.view', name: 'View Tasks', description: 'View task list and details', category: 'Tasks' },
